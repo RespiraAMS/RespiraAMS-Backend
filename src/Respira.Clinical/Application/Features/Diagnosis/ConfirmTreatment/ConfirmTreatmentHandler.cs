@@ -96,7 +96,7 @@ namespace Respira.Clinical.Application.Features.Diagnosis.ConfirmTreatment
             }
 
             // Create patient's treatment plan
-            var result = await bus.InvokeAsync<Result<UpsertTreatmentPlanResult>>(new UpsertTreatmentPlanCommand
+            var result = await bus.InvokeAsync<Result<CreateTreatmentPlanResult>>(new CreateTreatmentPlanCommand
             {
                 DoctorId = query.DoctorId,
                 PatientId = query.PatientId,

@@ -1,10 +1,10 @@
 <Project>
     <PropertyGroup>
         <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
-        <EFCoreVersion>10.0.12</EFCoreVersion>
-        <AspireVersion>13.5.3</AspireVersion>
+        <EFCoreVersion>10.0.14</EFCoreVersion>
+        <AspireVersion>13.6.5</AspireVersion>
         <WolverineVersion>6.37.0</WolverineVersion>
-        <MicrosoftExtensionsVersion>10.0.12</MicrosoftExtensionsVersion>
+        <MicrosoftExtensionsVersion>10.0.14</MicrosoftExtensionsVersion>
     </PropertyGroup>
     <!-- Aspire -->
     <ItemGroup>
@@ -118,7 +118,7 @@
     <!-- Pinned version for transitive CVE dependencies -->
     <ItemGroup>
         <!-- Use internally by Microsoft.AspNetCore.OpenApi. See problems at: https://github.com/advisories/GHSA-v5pm-xwqc-g5wc -->
-        <PackageVersion Include="Microsoft.OpenApi" Version="2.12.0" />
+        <PackageVersion Include="Microsoft.OpenApi" Version="2.12.2" />
         <!-- Use internally by Aspire. See problems at: https://github.com/advisories/GHSA-wfr3-xj75-pfwh -->
         <PackageVersion Include="MessagePack" Version="3.1.9" />
         <!-- Use internally in dotnet runtime. See problems at: https://github.com/advisories/GHSA-2fmv-rv2c-59x7 -->

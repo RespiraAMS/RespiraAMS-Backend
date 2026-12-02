@@ -22,12 +22,11 @@ namespace Respira.ServiceDefaults.Extensions
                     options.GroupNameFormat = "'v'VVV";
                     options.SubstituteApiVersionInUrl = true;
                 })
-                .AddOpenApi();
-            services.AddOpenApi(options =>
-            {
-                options.AddDocumentTransformer<CustomDocumentTransformer>();
-                options.AddSchemaTransformer<CustomSchemaTransformer>();
-            });
+                .AddOpenApi(options =>
+                {
+                    options.Document.AddDocumentTransformer<CustomDocumentTransformer>();
+                    options.Document.AddSchemaTransformer<CustomSchemaTransformer>();
+                });
         }
 
         public static void UseApiDocumentation(this WebApplication app)

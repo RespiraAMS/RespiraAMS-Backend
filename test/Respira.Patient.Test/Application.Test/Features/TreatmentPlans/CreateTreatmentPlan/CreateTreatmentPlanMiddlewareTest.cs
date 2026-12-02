@@ -1,11 +1,11 @@
 using FluentValidation;
 using FluentValidation.Results;
-using Respira.Patient.Application.Features.TreatmentPlans.UpsertTreatmentPlan;
+using Respira.Patient.Application.Features.TreatmentPlans.CreateTreatmentPlan;
 using Respira.ServiceDefaults.Contracts.Results;
 
-namespace Respira.Patient.Application.Test.Features.TreatmentPlans.UpsertTreatmentPlan
+namespace Respira.Patient.Application.Test.Features.TreatmentPlans.CreateTreatmentPlan
 {
-    public class UpsertTreatmentPlanMiddlewareTest
+    public class CreateTreatmentPlanMiddlewareTest
     {
         #region Validation failure
 
@@ -20,7 +20,7 @@ namespace Respira.Patient.Application.Test.Features.TreatmentPlans.UpsertTreatme
                 new ValidationFailure("Medicines", "Medicines must not be empty"),
             ]);
 
-            var result = UpsertTreatmentPlanMiddleware.OnException(exception);
+            var result = CreateTreatmentPlanMiddleware.OnException(exception);
 
             Assert.True(result.IsFailure());
             Assert.Null(result.Data);
@@ -41,7 +41,7 @@ namespace Respira.Patient.Application.Test.Features.TreatmentPlans.UpsertTreatme
                     "Reason for medicines choice must either be null (IsAdhere = true) or non empty string (IsAdhere = false)"),
             ]);
 
-            var result = UpsertTreatmentPlanMiddleware.OnException(exception);
+            var result = CreateTreatmentPlanMiddleware.OnException(exception);
 
             Assert.True(result.IsFailure());
             Assert.Null(result.Data);
@@ -63,7 +63,7 @@ namespace Respira.Patient.Application.Test.Features.TreatmentPlans.UpsertTreatme
             // ValidationFailure entries, so the fallback message must be used
             var exception = new ValidationException("Validation failed");
 
-            var result = UpsertTreatmentPlanMiddleware.OnException(exception);
+            var result = CreateTreatmentPlanMiddleware.OnException(exception);
 
             Assert.True(result.IsFailure());
             Assert.Null(result.Data);
@@ -85,7 +85,7 @@ namespace Respira.Patient.Application.Test.Features.TreatmentPlans.UpsertTreatme
                 new ValidationFailure("DoctorId", message),
             ]);
 
-            var result = UpsertTreatmentPlanMiddleware.OnException(exception);
+            var result = CreateTreatmentPlanMiddleware.OnException(exception);
 
             Assert.True(result.IsFailure());
             Assert.Null(result.Data);
