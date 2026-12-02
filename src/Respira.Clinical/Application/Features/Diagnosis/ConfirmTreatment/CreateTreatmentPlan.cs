@@ -6,8 +6,8 @@ namespace Respira.Clinical.Application.Features.Diagnosis.ConfirmTreatment
 {
     public record AntibioticQuery(Guid Id, string Name, AwareClassification Classification);
 
-    [MessageIdentity("upsert-treatment-plan-command")]
-    public class UpsertTreatmentPlanCommand : ICommand
+    [MessageIdentity("create-treatment-plan-command")]
+    public class CreateTreatmentPlanCommand : ICommand
     {
         public required Guid DoctorId { get; set; }
         public required Guid PatientId { get; set; }
@@ -18,6 +18,6 @@ namespace Respira.Clinical.Application.Features.Diagnosis.ConfirmTreatment
         public required bool IsAdhere { get; set; }
     }
 
-    [MessageIdentity("upsert-treatment-plan-result")]
-    public record UpsertTreatmentPlanResult(Guid Id);
+    [MessageIdentity("create-treatment-plan-result")]
+    public record CreateTreatmentPlanResult(Guid Id);
 }

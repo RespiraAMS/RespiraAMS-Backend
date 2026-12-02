@@ -1,11 +1,11 @@
-using Respira.Patient.Application.Features.TreatmentPlans.UpsertTreatmentPlan;
+using Respira.Patient.Application.Features.TreatmentPlans.CreateTreatmentPlan;
 using Respira.Patient.Domain.Models;
 
-namespace Respira.Patient.Application.Test.Features.TreatmentPlans.UpsertTreatmentPlan
+namespace Respira.Patient.Application.Test.Features.TreatmentPlans.CreateTreatmentPlan
 {
-    public class UpsertTreatmentPlanValidatorTest
+    public class CreateTreatmentPlanValidatorTest
     {
-        private readonly UpsertTreatmentPlanValidator _validator = new();
+        private readonly CreateTreatmentPlanValidator _validator = new();
 
         #region Valid command
 
@@ -72,21 +72,21 @@ namespace Respira.Patient.Application.Test.Features.TreatmentPlans.UpsertTreatme
 
         // Boundary: Guid.Empty is the only GUID value rejected by NotEmpty
         [Theory]
-        [InlineData(nameof(UpsertTreatmentPlanCommand.DoctorId))]
-        [InlineData(nameof(UpsertTreatmentPlanCommand.PatientId))]
-        [InlineData(nameof(UpsertTreatmentPlanCommand.DiagnosisId))]
+        [InlineData(nameof(CreateTreatmentPlanCommand.DoctorId))]
+        [InlineData(nameof(CreateTreatmentPlanCommand.PatientId))]
+        [InlineData(nameof(CreateTreatmentPlanCommand.DiagnosisId))]
         public async Task UpsertTreatmentPlan_EmptyRequiredId_Fail(string propertyName)
         {
             var command = CreateCommand();
             switch (propertyName)
             {
-                case nameof(UpsertTreatmentPlanCommand.DoctorId):
+                case nameof(CreateTreatmentPlanCommand.DoctorId):
                     command.DoctorId = Guid.Empty;
                     break;
-                case nameof(UpsertTreatmentPlanCommand.PatientId):
+                case nameof(CreateTreatmentPlanCommand.PatientId):
                     command.PatientId = Guid.Empty;
                     break;
-                case nameof(UpsertTreatmentPlanCommand.DiagnosisId):
+                case nameof(CreateTreatmentPlanCommand.DiagnosisId):
                     command.DiagnosisId = Guid.Empty;
                     break;
             }
@@ -114,7 +114,7 @@ namespace Respira.Patient.Application.Test.Features.TreatmentPlans.UpsertTreatme
                 command, TestContext.Current.CancellationToken);
 
             _ = Assert.Single(result.Errors);
-            Assert.Equal(nameof(UpsertTreatmentPlanCommand.Diagnosis), result.Errors[0].PropertyName);
+            Assert.Equal(nameof(CreateTreatmentPlanCommand.Diagnosis), result.Errors[0].PropertyName);
         }
 
         // Boundary: 0 medicines is the lower boundary of the medicine list
@@ -127,7 +127,7 @@ namespace Respira.Patient.Application.Test.Features.TreatmentPlans.UpsertTreatme
                 command, TestContext.Current.CancellationToken);
 
             _ = Assert.Single(result.Errors);
-            Assert.Equal(nameof(UpsertTreatmentPlanCommand.Medicines), result.Errors[0].PropertyName);
+            Assert.Equal(nameof(CreateTreatmentPlanCommand.Medicines), result.Errors[0].PropertyName);
         }
 
         [Fact]
@@ -140,7 +140,7 @@ namespace Respira.Patient.Application.Test.Features.TreatmentPlans.UpsertTreatme
                 command, TestContext.Current.CancellationToken);
 
             Assert.Contains(result.Errors,
-                x => x.PropertyName == nameof(UpsertTreatmentPlanCommand.Medicines));
+                x => x.PropertyName == nameof(CreateTreatmentPlanCommand.Medicines));
         }
 
         [Fact]
@@ -261,7 +261,7 @@ namespace Respira.Patient.Application.Test.Features.TreatmentPlans.UpsertTreatme
         [Fact]
         public async Task UpsertTreatmentPlan_AllSectionsInvalid_Fail()
         {
-            var command = new UpsertTreatmentPlanCommand
+            var command = new CreateTreatmentPlanCommand
             {
                 DoctorId = Guid.Empty,
                 PatientId = Guid.Empty,
@@ -279,13 +279,13 @@ namespace Respira.Patient.Application.Test.Features.TreatmentPlans.UpsertTreatme
                 command, TestContext.Current.CancellationToken);
 
             Assert.Contains(result.Errors,
-                x => x.PropertyName == nameof(UpsertTreatmentPlanCommand.DoctorId));
+                x => x.PropertyName == nameof(CreateTreatmentPlanCommand.DoctorId));
             Assert.Contains(result.Errors,
-                x => x.PropertyName == nameof(UpsertTreatmentPlanCommand.PatientId));
+                x => x.PropertyName == nameof(CreateTreatmentPlanCommand.PatientId));
             Assert.Contains(result.Errors,
-                x => x.PropertyName == nameof(UpsertTreatmentPlanCommand.DiagnosisId));
+                x => x.PropertyName == nameof(CreateTreatmentPlanCommand.DiagnosisId));
             Assert.Contains(result.Errors,
-                x => x.PropertyName == nameof(UpsertTreatmentPlanCommand.Diagnosis));
+                x => x.PropertyName == nameof(CreateTreatmentPlanCommand.Diagnosis));
             Assert.Contains(result.Errors, x => x.PropertyName == "Medicines[0].Id");
             Assert.Contains(result.Errors, x => x.PropertyName == "Medicines[0].Name");
             Assert.Contains(result.Errors, x => x.PropertyName == "Medicines[0].Classification");
@@ -294,13 +294,13 @@ namespace Respira.Patient.Application.Test.Features.TreatmentPlans.UpsertTreatme
 
         #endregion
 
-        private static UpsertTreatmentPlanCommand CreateCommand(
+        private static CreateTreatmentPlanCommand CreateCommand(
             bool isAdhere = true,
             string? reasonForMedicineChoice = null,
             List<Antibiotic>? medicines = null)
         {
             var diagnosisId = Guid.CreateVersion7();
-            return new UpsertTreatmentPlanCommand
+            return new CreateTreatmentPlanCommand
             {
                 DoctorId = Guid.CreateVersion7(),
                 PatientId = Guid.CreateVersion7(),

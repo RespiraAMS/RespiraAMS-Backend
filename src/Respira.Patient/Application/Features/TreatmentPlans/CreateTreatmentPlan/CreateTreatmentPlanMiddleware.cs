@@ -2,7 +2,7 @@ using FluentValidation;
 using Respira.ServiceDefaults.Contracts.Results;
 using Wolverine.Attributes;
 
-namespace Respira.Patient.Application.Features.TreatmentPlans.UpsertTreatmentPlan
+namespace Respira.Patient.Application.Features.TreatmentPlans.CreateTreatmentPlan
 {
     /// <summary>
     /// Catches the <see cref="ValidationException"/> thrown by Wolverine's FluentValidation
@@ -13,10 +13,10 @@ namespace Respira.Patient.Application.Features.TreatmentPlans.UpsertTreatmentPla
     /// its 5 second remote invocation timeout expires.
     /// </para>
     /// </summary>
-    public static class UpsertTreatmentPlanMiddleware
+    public static class CreateTreatmentPlanMiddleware
     {
         [WolverineOnException]
-        public static Result<UpsertTreatmentPlanResult> OnException(
+        public static Result<CreateTreatmentPlanResult> OnException(
             ValidationException exception)
         {
             var message = string.Join(
@@ -28,7 +28,7 @@ namespace Respira.Patient.Application.Features.TreatmentPlans.UpsertTreatmentPla
                 message = exception.Message;
             }
 
-            return Result<UpsertTreatmentPlanResult>.Failure(
+            return Result<CreateTreatmentPlanResult>.Failure(
                 new ApplicationError(ApplicationStatus.BadRequest, message));
         }
     }

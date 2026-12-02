@@ -2,7 +2,6 @@ using Respira.Patient.API.Middlewares;
 using Respira.Patient.API.Auditing;
 using Respira.Patient.Application;
 using Respira.Patient.Application.Contracts.Messages;
-using Respira.Patient.Application.Features.TreatmentPlans.UpsertTreatmentPlan;
 using Respira.Patient.DI;
 using Respira.Patient.Infrastructure.Data;
 using Respira.ServiceDefaults.Auditing;
