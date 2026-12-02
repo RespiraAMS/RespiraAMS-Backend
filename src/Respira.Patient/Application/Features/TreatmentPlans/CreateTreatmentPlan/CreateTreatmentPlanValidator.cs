@@ -2,7 +2,7 @@ using FluentValidation;
 using JasperFx.Core;
 using Respira.Patient.Domain.Models;
 
-namespace Respira.Patient.Application.Features.TreatmentPlans.UpsertTreatmentPlan
+namespace Respira.Patient.Application.Features.TreatmentPlans.CreateTreatmentPlan
 {
     public class AntibioticValidator : AbstractValidator<Antibiotic>
     {
@@ -14,9 +14,9 @@ namespace Respira.Patient.Application.Features.TreatmentPlans.UpsertTreatmentPla
         }
     }
 
-    public class UpsertTreatmentPlanValidator : AbstractValidator<UpsertTreatmentPlanCommand>
+    public class CreateTreatmentPlanValidator : AbstractValidator<CreateTreatmentPlanCommand>
     {
-        public UpsertTreatmentPlanValidator()
+        public CreateTreatmentPlanValidator()
         {
             RuleFor(x => x.DoctorId).NotEmpty().WithMessage("Doctor ID is required");
             RuleFor(x => x.PatientId).NotEmpty().WithMessage("Patient ID is required");

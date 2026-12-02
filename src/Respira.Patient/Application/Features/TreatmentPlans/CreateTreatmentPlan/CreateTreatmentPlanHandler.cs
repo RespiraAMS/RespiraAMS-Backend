@@ -7,7 +7,7 @@ using Respira.ServiceDefaults.Contracts.CQRS;
 using Respira.ServiceDefaults.Contracts.Results;
 using Wolverine.Attributes;
 
-namespace Respira.Patient.Application.Features.TreatmentPlans.UpsertTreatmentPlan
+namespace Respira.Patient.Application.Features.TreatmentPlans.CreateTreatmentPlan
 {
     /*
      * NOTE: this handler should be called by the confirm treatment in clinical
@@ -17,11 +17,11 @@ namespace Respira.Patient.Application.Features.TreatmentPlans.UpsertTreatmentPla
      * validate as well
      */
 
-    [Middleware(typeof(UpsertTreatmentPlanMiddleware))]
-    public class UpsertTreatmentPlanHandler(IDbContext context, ILogger<UpsertTreatmentPlanHandler> logger)
-        : ICommandHandler<UpsertTreatmentPlanCommand, Result<UpsertTreatmentPlanResult>>
+    [Middleware(typeof(CreateTreatmentPlanMiddleware))]
+    public class CreateTreatmentPlanHandler(IDbContext context, ILogger<CreateTreatmentPlanHandler> logger)
+        : ICommandHandler<CreateTreatmentPlanCommand, Result<CreateTreatmentPlanResult>>
     {
-        public async Task<Result<UpsertTreatmentPlanResult>> HandleAsync(UpsertTreatmentPlanCommand command, CancellationToken cancellationToken = default)
+        public async Task<Result<CreateTreatmentPlanResult>> HandleAsync(CreateTreatmentPlanCommand command, CancellationToken cancellationToken = default)
         {
             logger.LogInformation("Start upsert treatment plan");
 
@@ -31,7 +31,7 @@ namespace Respira.Patient.Application.Features.TreatmentPlans.UpsertTreatmentPla
             if (patient is null)
             {
                 logger.LogDebug("Patient not found: {PatientId}", command.PatientId);
-                return Result<UpsertTreatmentPlanResult>.Failure(new ApplicationError(
+                return Result<CreateTreatmentPlanResult>.Failure(new ApplicationError(
                     ApplicationStatus.BadRequest,
                     "Patient not found"));
             }
@@ -43,9 +43,18 @@ namespace Respira.Patient.Application.Features.TreatmentPlans.UpsertTreatmentPla
                     PatientId = patient.Id,
                     Outcome = patient.TreatmentOutcome
                 });
-                return Result<UpsertTreatmentPlanResult>.Failure(new ApplicationError(
+                return Result<CreateTreatmentPlanResult>.Failure(new ApplicationError(
                     ApplicationStatus.BusinessRuleViolation,
-                    "Patient treatment already end, cannot create/update treatment plan anymore"));
+                    "Patient treatment already end, cannot create treatment plan anymore"));
+            }
+            
+            // Business rule: can only create a new plan if other plans are all closed
+            if (await context.TreatmentPlans.AnyAsync(x => x.PatientId == command.PatientId && x.Status == TreatmentPlanStatus.InProgress, cancellationToken))
+            {
+                logger.LogDebug("Cannot create a treatment plan: there are still unclosed plan");
+                return Result<CreateTreatmentPlanResult>.Failure(new ApplicationError(
+                    ApplicationStatus.BusinessRuleViolation,
+                    "Cannot create a treatment plan: there are still unclosed plan"));              
             }
 
             // Get treatment plan by patient ID and diagnosis ID
@@ -74,29 +83,29 @@ namespace Respira.Patient.Application.Features.TreatmentPlans.UpsertTreatmentPla
                 };
                 await context.TreatmentPlans.AddAsync(plan, cancellationToken);
             }
-            else
-            {
-                // If found, check if this is a close case 
-                if (plan.Status == TreatmentPlanStatus.Closed)
-                {
-                    logger.LogDebug("Cannot update a treatment plan that was closed");
-                    return Result<UpsertTreatmentPlanResult>.Failure(new ApplicationError(
-                        ApplicationStatus.BadRequest,
-                        "Cannot update a treatment plan that was closed"));
-                }
-                plan.DoctorId = command.DoctorId;
-                plan.Diagnosis = command.Diagnosis;
-                plan.Medicines = command.Medicines;
-                plan.ReasonForMedicineChoice = command.ReasonForMedicineChoice;
-                plan.AdherenceState = command.IsAdhere ? AdherenceState.Adhere : AdherenceState.NotAdhere;
-                plan.Status = TreatmentPlanStatus.InProgress;
-                plan.UpdatedAt = DateTimeOffset.UtcNow;
-            }
+            // else
+            // {
+            //     // If found, check if this is a close case 
+            //     if (plan.Status == TreatmentPlanStatus.Closed)
+            //     {
+            //         logger.LogDebug("Cannot update a treatment plan that was closed");
+            //         return Result<CreateTreatmentPlanResult>.Failure(new ApplicationError(
+            //             ApplicationStatus.BadRequest,
+            //             "Cannot update a treatment plan that was closed"));
+            //     }
+            //     plan.DoctorId = command.DoctorId;
+            //     plan.Diagnosis = command.Diagnosis;
+            //     plan.Medicines = command.Medicines;
+            //     plan.ReasonForMedicineChoice = command.ReasonForMedicineChoice;
+            //     plan.AdherenceState = command.IsAdhere ? AdherenceState.Adhere : AdherenceState.NotAdhere;
+            //     plan.Status = TreatmentPlanStatus.InProgress;
+            //     plan.UpdatedAt = DateTimeOffset.UtcNow;
+            // }
 
             await context.SaveChangesAsync(cancellationToken);
-            return Result<UpsertTreatmentPlanResult>.Success(
+            return Result<CreateTreatmentPlanResult>.Success(
                 ApplicationStatus.Success,
-                new UpsertTreatmentPlanResult(plan.Id));
+                new CreateTreatmentPlanResult(plan.Id));
         }
     }
 }

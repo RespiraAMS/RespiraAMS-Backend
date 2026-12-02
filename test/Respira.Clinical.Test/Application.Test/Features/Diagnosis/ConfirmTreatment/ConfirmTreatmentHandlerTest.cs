@@ -261,38 +261,38 @@ namespace Respira.Clinical.Application.Test.Features.Diagnosis.ConfirmTreatment
 
         #region Bus helpers
 
-        private void SetupBusSuccess(Action<UpsertTreatmentPlanCommand>? capture = null)
+        private void SetupBusSuccess(Action<CreateTreatmentPlanCommand>? capture = null)
         {
             _bus
-                .Setup(x => x.InvokeAsync<Result<UpsertTreatmentPlanResult>>(
+                .Setup(x => x.InvokeAsync<Result<CreateTreatmentPlanResult>>(
                     It.IsAny<object>(),
                     It.IsAny<CancellationToken>(),
                     It.IsAny<TimeSpan?>()))
                 .Returns<object, CancellationToken, TimeSpan?>((message, _, _) =>
                 {
-                    capture?.Invoke(Assert.IsType<UpsertTreatmentPlanCommand>(message));
+                    capture?.Invoke(Assert.IsType<CreateTreatmentPlanCommand>(message));
                     return Task.FromResult(
-                        Result<UpsertTreatmentPlanResult>.Success(
+                        Result<CreateTreatmentPlanResult>.Success(
                             ApplicationStatus.Success,
-                            new UpsertTreatmentPlanResult(Guid.CreateVersion7())));
+                            new CreateTreatmentPlanResult(Guid.CreateVersion7())));
                 });
         }
 
         private void SetupBusFailure(ApplicationError error)
         {
             _bus
-                .Setup(x => x.InvokeAsync<Result<UpsertTreatmentPlanResult>>(
+                .Setup(x => x.InvokeAsync<Result<CreateTreatmentPlanResult>>(
                     It.IsAny<object>(),
                     It.IsAny<CancellationToken>(),
                     It.IsAny<TimeSpan?>()))
                 .Returns<object, CancellationToken, TimeSpan?>((_, _, _) =>
                     Task.FromResult(
-                        Result<UpsertTreatmentPlanResult>.Failure(error)));
+                        Result<CreateTreatmentPlanResult>.Failure(error)));
         }
 
         private void VerifyBusInvokedOnce()
         {
-            _bus.Verify(x => x.InvokeAsync<Result<UpsertTreatmentPlanResult>>(
+            _bus.Verify(x => x.InvokeAsync<Result<CreateTreatmentPlanResult>>(
                 It.IsAny<object>(),
                 It.IsAny<CancellationToken>(),
                 It.IsAny<TimeSpan?>()), Times.Once);
@@ -300,7 +300,7 @@ namespace Respira.Clinical.Application.Test.Features.Diagnosis.ConfirmTreatment
 
         private void VerifyBusNotInvoked()
         {
-            _bus.Verify(x => x.InvokeAsync<Result<UpsertTreatmentPlanResult>>(
+            _bus.Verify(x => x.InvokeAsync<Result<CreateTreatmentPlanResult>>(
                 It.IsAny<object>(),
                 It.IsAny<CancellationToken>(),
                 It.IsAny<TimeSpan?>()), Times.Never);
@@ -330,7 +330,7 @@ namespace Respira.Clinical.Application.Test.Features.Diagnosis.ConfirmTreatment
             var diagnosis = Diagnosis(
                 diagnosisId, [seed.Ceftriaxone.Id, seed.Azithromycin.Id]);
 
-            UpsertTreatmentPlanCommand? captured = null;
+            CreateTreatmentPlanCommand? captured = null;
             SetupBusSuccess(command => captured = command);
 
             var query = CreateQuery(
@@ -379,7 +379,7 @@ namespace Respira.Clinical.Application.Test.Features.Diagnosis.ConfirmTreatment
             var seed = await SeedAsync();
             var diagnosis = Diagnosis(Guid.CreateVersion7(), [seed.Levofloxacin.Id]);
 
-            UpsertTreatmentPlanCommand? captured = null;
+            CreateTreatmentPlanCommand? captured = null;
             SetupBusSuccess(command => captured = command);
 
             var query = CreateQuery(diagnosis, [seed.Levofloxacin.Id]);
@@ -404,7 +404,7 @@ namespace Respira.Clinical.Application.Test.Features.Diagnosis.ConfirmTreatment
             var diagnosis = Diagnosis(
                 Guid.CreateVersion7(), [seed.Ceftriaxone.Id, seed.Azithromycin.Id]);
 
-            UpsertTreatmentPlanCommand? captured = null;
+            CreateTreatmentPlanCommand? captured = null;
             SetupBusSuccess(command => captured = command);
 
             var query = CreateQuery(
@@ -446,7 +446,7 @@ namespace Respira.Clinical.Application.Test.Features.Diagnosis.ConfirmTreatment
                 }
                 """);
 
-            UpsertTreatmentPlanCommand? captured = null;
+            CreateTreatmentPlanCommand? captured = null;
             SetupBusSuccess(command => captured = command);
 
             var query = CreateQuery(
@@ -470,7 +470,7 @@ namespace Respira.Clinical.Application.Test.Features.Diagnosis.ConfirmTreatment
             var diagnosis = Diagnosis(
                 Guid.CreateVersion7(), [seed.Ceftriaxone.Id, seed.Azithromycin.Id]);
 
-            UpsertTreatmentPlanCommand? captured = null;
+            CreateTreatmentPlanCommand? captured = null;
             SetupBusSuccess(command => captured = command);
 
             const string reason = "Renal dosing adjusted for eGFR 48.5 mL/min/1.73m2";
@@ -500,7 +500,7 @@ namespace Respira.Clinical.Application.Test.Features.Diagnosis.ConfirmTreatment
             var diagnosis = Diagnosis(
                 Guid.CreateVersion7(), [seed.Ceftriaxone.Id, seed.Azithromycin.Id]);
 
-            UpsertTreatmentPlanCommand? captured = null;
+            CreateTreatmentPlanCommand? captured = null;
             SetupBusSuccess(command => captured = command);
 
             const string reason =
@@ -531,7 +531,7 @@ namespace Respira.Clinical.Application.Test.Features.Diagnosis.ConfirmTreatment
             var diagnosisId = Guid.CreateVersion7();
             var diagnosis = DiagnosisWithoutProtocols(diagnosisId);
 
-            UpsertTreatmentPlanCommand? captured = null;
+            CreateTreatmentPlanCommand? captured = null;
             SetupBusSuccess(command => captured = command);
 
             var query = CreateQuery(
@@ -560,7 +560,7 @@ namespace Respira.Clinical.Application.Test.Features.Diagnosis.ConfirmTreatment
             var seed = await SeedAsync();
             var diagnosis = DiagnosisWithNullProtocols(Guid.CreateVersion7());
 
-            UpsertTreatmentPlanCommand? captured = null;
+            CreateTreatmentPlanCommand? captured = null;
             SetupBusSuccess(command => captured = command);
 
             var query = CreateQuery(
@@ -586,7 +586,7 @@ namespace Respira.Clinical.Application.Test.Features.Diagnosis.ConfirmTreatment
             var seed = await SeedAsync();
             var diagnosis = DiagnosisWithNullMedicines(Guid.CreateVersion7());
 
-            UpsertTreatmentPlanCommand? captured = null;
+            CreateTreatmentPlanCommand? captured = null;
             SetupBusSuccess(command => captured = command);
 
             var query = CreateQuery(
@@ -612,7 +612,7 @@ namespace Respira.Clinical.Application.Test.Features.Diagnosis.ConfirmTreatment
             var seed = await SeedAsync();
             var diagnosis = DiagnosisWithEmptyCombination(Guid.CreateVersion7());
 
-            UpsertTreatmentPlanCommand? captured = null;
+            CreateTreatmentPlanCommand? captured = null;
             SetupBusSuccess(command => captured = command);
 
             var query = CreateQuery(
@@ -658,7 +658,7 @@ namespace Respira.Clinical.Application.Test.Features.Diagnosis.ConfirmTreatment
                 """;
             var diagnosis = Parse(raw);
 
-            UpsertTreatmentPlanCommand? captured = null;
+            CreateTreatmentPlanCommand? captured = null;
             SetupBusSuccess(command => captured = command);
 
             var query = CreateQuery(

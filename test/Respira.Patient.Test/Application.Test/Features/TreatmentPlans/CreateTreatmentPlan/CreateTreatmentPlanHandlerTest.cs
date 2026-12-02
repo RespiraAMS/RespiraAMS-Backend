@@ -2,16 +2,16 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using Moq;
 using Respira.Patient.Application.Contracts.Data;
-using Respira.Patient.Application.Features.TreatmentPlans.UpsertTreatmentPlan;
+using Respira.Patient.Application.Features.TreatmentPlans.CreateTreatmentPlan;
 using Respira.Patient.Domain.Entities;
 using Respira.Patient.Domain.Enums;
 using Respira.Patient.Domain.Models;
 using Respira.Patient.Infrastructure.Data;
 using Respira.ServiceDefaults.Contracts.Results;
 
-namespace Respira.Patient.Application.Test.Features.TreatmentPlans.UpsertTreatmentPlan
+namespace Respira.Patient.Application.Test.Features.TreatmentPlans.CreateTreatmentPlan
 {
-    public class UpsertTreatmentPlanHandlerTest : IClassFixture<PostgresFixture>, IAsyncLifetime
+    public class CreateTreatmentPlanHandlerTest : IClassFixture<PostgresFixture>, IAsyncLifetime
     {
         // Fixed timestamps so an update can be proven to bump the row while keeping
         // the original creation time
@@ -20,16 +20,16 @@ namespace Respira.Patient.Application.Test.Features.TreatmentPlans.UpsertTreatme
         private static readonly DateTimeOffset SeedDeletedAt = new(2026, 9, 30, 14, 5, 0, TimeSpan.Zero);
 
         private readonly DbContextOptions<PatientDbContext> _options;
-        private readonly UpsertTreatmentPlanHandler _handler;
+        private readonly CreateTreatmentPlanHandler _handler;
         private readonly IDbContext _context;
 
-        public UpsertTreatmentPlanHandlerTest(PostgresFixture fixture)
+        public CreateTreatmentPlanHandlerTest(PostgresFixture fixture)
         {
             // Create handler dependencies
             _options = new DbContextOptionsBuilder<PatientDbContext>()
                 .UseNpgsql(fixture.ConnectionString).Options;
             _context = new PatientDbContext(_options);
-            var logger = new Mock<ILogger<UpsertTreatmentPlanHandler>>().Object;
+            var logger = new Mock<ILogger<CreateTreatmentPlanHandler>>().Object;
 
             // Initialize handler
             _handler = new(_context, logger);
@@ -153,11 +153,11 @@ namespace Respira.Patient.Application.Test.Features.TreatmentPlans.UpsertTreatme
                 "18 Lý Thái Tổ, quận Hoàn Kiếm",
                 "Hà Nội",
                 outcome: TreatmentOutcome.Death,
-                softDeleted: true
+                softDeleted: false
             );
 
             await context.Patients.AddRangeAsync(
-                [main, other, removed], TestContext.Current.CancellationToken);
+                [main, other, removed, finish], TestContext.Current.CancellationToken);
             await context.SaveChangesAsync(TestContext.Current.CancellationToken);
 
             return new PatientSeed(main, other, removed, finish);
@@ -244,7 +244,7 @@ namespace Respira.Patient.Application.Test.Features.TreatmentPlans.UpsertTreatme
             ];
         }
 
-        private static UpsertTreatmentPlanCommand CreateCommand(
+        private static CreateTreatmentPlanCommand CreateCommand(
             Guid patientId,
             Guid diagnosisId,
             Guid doctorId,
@@ -253,7 +253,7 @@ namespace Respira.Patient.Application.Test.Features.TreatmentPlans.UpsertTreatme
             string? diagnosis = null,
             List<Antibiotic>? medicines = null)
         {
-            return new UpsertTreatmentPlanCommand
+            return new CreateTreatmentPlanCommand
             {
                 DoctorId = doctorId,
                 PatientId = patientId,
@@ -285,7 +285,7 @@ namespace Respira.Patient.Application.Test.Features.TreatmentPlans.UpsertTreatme
             return await query.CountAsync(TestContext.Current.CancellationToken);
         }
 
-        private static void AssertSuccess(Result<UpsertTreatmentPlanResult> result)
+        private static void AssertSuccess(Result<CreateTreatmentPlanResult> result)
         {
             Assert.True(result.IsSuccess());
             Assert.Null(result.Error);
@@ -294,13 +294,13 @@ namespace Respira.Patient.Application.Test.Features.TreatmentPlans.UpsertTreatme
             Assert.NotEqual(Guid.Empty, result.Data.Id);
         }
 
-        private static void AssertFailure(Result<UpsertTreatmentPlanResult> result)
+        private static void AssertFailure(Result<CreateTreatmentPlanResult> result, string status = ApplicationStatus.BadRequest)
         {
             Assert.True(result.IsFailure());
             Assert.Null(result.Data);
             Assert.NotNull(result.Error);
-            Assert.Equal(ApplicationStatus.BadRequest, result.StatusCode);
-            Assert.Equal(ApplicationStatus.BadRequest, result.Error.StatusCode);
+            Assert.Equal(status, result.StatusCode);
+            Assert.Equal(status, result.Error.StatusCode);
         }
 
         #endregion
@@ -308,7 +308,7 @@ namespace Respira.Patient.Application.Test.Features.TreatmentPlans.UpsertTreatme
         #region Happy path
 
         [Fact]
-        public async Task UpsertTreatmentPlan_NewPlanAdhere_CreatesPlan()
+        public async Task CreateTreatmentPlan_NewPlanAdhere_CreatesPlan()
         {
             // Boundary: 1 medicine is the smallest accepted treatment plan
             var patients = await SeedPatientsAsync();
@@ -349,7 +349,7 @@ namespace Respira.Patient.Application.Test.Features.TreatmentPlans.UpsertTreatme
         }
 
         [Fact]
-        public async Task UpsertTreatmentPlan_NewPlanNotAdhereWithReason_CreatesPlan()
+        public async Task CreateTreatmentPlan_NewPlanNotAdhereWithReason_CreatesPlan()
         {
             // Boundary: 3 medicines is the largest realistic custom combination.
             // A non-adherent pick must carry a reason and is stored as NotAdhere
@@ -382,7 +382,7 @@ namespace Respira.Patient.Application.Test.Features.TreatmentPlans.UpsertTreatme
         }
 
         [Fact]
-        public async Task UpsertTreatmentPlan_RawDiagnosis_ForwardedVerbatim()
+        public async Task CreateTreatmentPlan_RawDiagnosis_ForwardedVerbatim()
         {
             // The diagnosis snapshot is produced by the clinical service and must be
             // persisted exactly as received, never re-serialized
@@ -420,69 +420,16 @@ namespace Respira.Patient.Application.Test.Features.TreatmentPlans.UpsertTreatme
             var saved = await LoadPlanAsync(result.Data!.Id);
             Assert.Equal(rawDiagnosis, saved.Diagnosis);
         }
-
+        
         [Fact]
-        public async Task UpsertTreatmentPlan_ExistingInProgressPlan_UpdatesSamePlan()
+        public async Task CreateTreatmentPlan_SamePatientDifferentDiagnosis_CreatesSecondPlan()
         {
-            /*
-             * Business rule: the plan is upserted by patient + diagnosis. An existing
-             * InProgress plan must be updated in place (same id, no extra row),
-             * including a reviewed adherence state being overwritten by the new
-             * confirmation, and UpdatedAt being bumped
-             */
-            var patients = await SeedPatientsAsync();
-            var diagnosisId = Guid.CreateVersion7();
-            var seeded = await SeedPlanAsync(
-                patients.Main.Id,
-                diagnosisId,
-                adherenceState: AdherenceState.NotAdhereValid,
-                reasonForMedicineChoice: "Initial empirical therapy",
-                updatedAt: SeedUpdatedAt);
-
-            var doctorId = Guid.CreateVersion7();
-            const string reason = "Culture confirmed Klebsiella pneumoniae; de-escalated to ceftriaxone";
-            var command = CreateCommand(
-                patients.Main.Id,
-                diagnosisId,
-                doctorId,
-                isAdhere: false,
-                reasonForMedicineChoice: reason,
-                medicines: TwoMedicineCombination());
-
-            var result = await _handler.HandleAsync(
-                command, TestContext.Current.CancellationToken);
-
-            AssertSuccess(result);
-            Assert.Equal(seeded.Id, result.Data!.Id);
-
-            var saved = await LoadPlanAsync(seeded.Id);
-            Assert.Equal(seeded.Id, saved.Id);
-            Assert.Equal(command.DoctorId, saved.DoctorId);
-            Assert.Equal(patients.Main.Id, saved.PatientId);
-            Assert.Equal(diagnosisId, saved.DiagnosisId);
-            Assert.Equal(command.Diagnosis, saved.Diagnosis);
-            Assert.Equal(command.Medicines, saved.Medicines);
-            Assert.Equal(reason, saved.ReasonForMedicineChoice);
-            Assert.Equal(AdherenceState.NotAdhere, saved.AdherenceState);
-            Assert.Equal(TreatmentPlanStatus.InProgress, saved.Status);
-            Assert.Null(saved.CloseReason);
-
-            // The row keeps its creation time but the update timestamp is refreshed
-            Assert.Equal(SeedCreatedAt, saved.CreatedAt);
-            Assert.True(saved.UpdatedAt > SeedUpdatedAt);
-
-            Assert.Equal(1, await CountPlansAsync(patients.Main.Id));
-        }
-
-        [Fact]
-        public async Task UpsertTreatmentPlan_SamePatientDifferentDiagnosis_CreatesSecondPlan()
-        {
-            // Boundary: the upsert key includes the diagnosis, so another diagnosis
+            // Boundary: the Create key includes the diagnosis, so another diagnosis
             // for the same patient must create a separate plan instead of overwriting
             var patients = await SeedPatientsAsync();
             var seededDiagnosisId = Guid.CreateVersion7();
             var newDiagnosisId = Guid.CreateVersion7();
-            var seeded = await SeedPlanAsync(patients.Main.Id, seededDiagnosisId);
+            var seeded = await SeedPlanAsync(patients.Main.Id, seededDiagnosisId, TreatmentPlanStatus.Closed);
 
             var command = CreateCommand(
                 patients.Main.Id,
@@ -505,7 +452,7 @@ namespace Respira.Patient.Application.Test.Features.TreatmentPlans.UpsertTreatme
         }
 
         [Fact]
-        public async Task UpsertTreatmentPlan_DifferentPatientSameDiagnosis_CreatesSecondPlan()
+        public async Task CreateTreatmentPlan_DifferentPatientSameDiagnosis_CreatesSecondPlan()
         {
             // Boundary: the lookup is scoped to the patient, so the same diagnosis
             // in another patient must not be updated or rejected
@@ -534,7 +481,7 @@ namespace Respira.Patient.Application.Test.Features.TreatmentPlans.UpsertTreatme
         }
 
         [Fact]
-        public async Task UpsertTreatmentPlan_ClosedPlanForDifferentDiagnosis_CreatesNewPlan()
+        public async Task CreateTreatmentPlan_ClosedPlanForDifferentDiagnosis_CreatesNewPlan()
         {
             // A closed plan only blocks updates of its own diagnosis; a new diagnosis
             // for the same patient is still a fresh plan
@@ -563,9 +510,9 @@ namespace Respira.Patient.Application.Test.Features.TreatmentPlans.UpsertTreatme
         }
 
         [Fact]
-        public async Task UpsertTreatmentPlan_SoftDeletedPlan_CreatesNewPlan()
+        public async Task CreateTreatmentPlan_SoftDeletedPlan_CreatesNewPlan()
         {
-            // A soft-deleted plan is hidden by the query filter, so the upsert sees
+            // A soft-deleted plan is hidden by the query filter, so the Create sees
             // no existing plan and creates a fresh one
             var patients = await SeedPatientsAsync();
             var diagnosisId = Guid.CreateVersion7();
@@ -595,7 +542,7 @@ namespace Respira.Patient.Application.Test.Features.TreatmentPlans.UpsertTreatme
         #region Fail path
 
         [Fact]
-        public async Task UpsertTreatmentPlan_UnknownPatient_Fail()
+        public async Task CreateTreatmentPlan_UnknownPatient_Fail()
         {
             var command = CreateCommand(
                 Guid.CreateVersion7(),
@@ -612,7 +559,7 @@ namespace Respira.Patient.Application.Test.Features.TreatmentPlans.UpsertTreatme
         }
 
         [Fact]
-        public async Task UpsertTreatmentPlan_PatientAlreadyFinishTreatment_Fail()
+        public async Task CreateTreatmentPlan_PatientAlreadyFinishTreatment_Fail()
         {
             var patients = await SeedPatientsAsync();
             var command = CreateCommand(
@@ -622,12 +569,12 @@ namespace Respira.Patient.Application.Test.Features.TreatmentPlans.UpsertTreatme
             var result = await _handler.HandleAsync(
                 command, TestContext.Current.CancellationToken);
 
-            AssertFailure(result);
+            AssertFailure(result, status: ApplicationStatus.BusinessRuleViolation);
             Assert.Equal(0, await CountPlansAsync());
         }
 
         [Fact]
-        public async Task UpsertTreatmentPlan_SoftDeletedPatient_Fail()
+        public async Task CreateTreatmentPlan_SoftDeletedPatient_Fail()
         {
             // A soft-deleted patient is hidden by the query filter, so the lookup is
             // rejected exactly like an unknown ID
@@ -645,12 +592,10 @@ namespace Respira.Patient.Application.Test.Features.TreatmentPlans.UpsertTreatme
         }
 
         [Fact]
-        public async Task UpsertTreatmentPlan_ClosedPlan_Fail()
+        public async Task CreateTreatmentPlan_ClosedPlan_Fail()
         {
             /*
-             * Business rule: a closed treatment plan is final and must not be
-             * updated. The handler must reject the request and leave the row
-             * untouched, without creating a replacement plan
+             * Business rule: can only create new treatment plan if all others closed
              */
             var patients = await SeedPatientsAsync();
             var diagnosisId = Guid.CreateVersion7();
@@ -658,7 +603,7 @@ namespace Respira.Patient.Application.Test.Features.TreatmentPlans.UpsertTreatme
             var seeded = await SeedPlanAsync(
                 patients.Main.Id,
                 diagnosisId,
-                status: TreatmentPlanStatus.Closed,
+                status: TreatmentPlanStatus.InProgress,
                 adherenceState: AdherenceState.NotAdhereInvalid,
                 reasonForMedicineChoice: "Original therapy was not covered by the protocol",
                 doctorId: doctorId,
@@ -675,7 +620,7 @@ namespace Respira.Patient.Application.Test.Features.TreatmentPlans.UpsertTreatme
             var result = await _handler.HandleAsync(
                 command, TestContext.Current.CancellationToken);
 
-            AssertFailure(result);
+            AssertFailure(result, status: ApplicationStatus.BusinessRuleViolation);
 
             var unchanged = await LoadPlanAsync(seeded.Id);
             Assert.Equal(seeded.DoctorId, unchanged.DoctorId);
@@ -683,7 +628,7 @@ namespace Respira.Patient.Application.Test.Features.TreatmentPlans.UpsertTreatme
             Assert.Equal(seeded.Medicines, unchanged.Medicines);
             Assert.Equal(seeded.ReasonForMedicineChoice, unchanged.ReasonForMedicineChoice);
             Assert.Equal(AdherenceState.NotAdhereInvalid, unchanged.AdherenceState);
-            Assert.Equal(TreatmentPlanStatus.Closed, unchanged.Status);
+            Assert.Equal(TreatmentPlanStatus.InProgress, unchanged.Status);
             Assert.Equal(seeded.CloseReason, unchanged.CloseReason);
             Assert.Equal(SeedUpdatedAt, unchanged.UpdatedAt);
 
