@@ -33,11 +33,12 @@ namespace Respira.Patient.Application.Features.Patients.GetPatientById
                         nok.PhoneNumber,
                         nok.Relationship
                     )),
-                    TreatmentPlans = x.TreatmentPlans.Select(t => new TreatmentPlanItem
+                    TreatmentPlans = x.TreatmentPlans.OrderBy(t => t.CreatedAt).Select(t => new TreatmentPlanItem
                     {
                         Id = t.Id,
                         AdherenceState = t.AdherenceState,
                         TreatmentPlanStatus = t.Status,
+                        CreatedAt = t.CreatedAt,
                         UpdatedAt = t.UpdatedAt
                     })
                 })
