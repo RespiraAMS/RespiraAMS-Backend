@@ -37,6 +37,8 @@ namespace Respira.Patient.Application.Features.Patients.GetPatientById
         /// </summary>
         public required TreatmentPlanStatus TreatmentPlanStatus { get; set; }
 
+        public required DateTimeOffset CreatedAt { get; set; }
+
         /// <summary>
         /// Updated timestamp
         /// </summary>
