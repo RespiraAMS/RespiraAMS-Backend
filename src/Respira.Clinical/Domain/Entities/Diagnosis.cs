@@ -9,10 +9,29 @@ namespace Respira.Clinical.Domain.Entities
     /// </summary>
     public class Diagnosis
     {
+        /// <summary>
+        /// Diagnosis ID
+        /// </summary>
         public Guid Id { get; init; }
+        
+        /// <summary>
+        /// Doctor ID, the ID of the doctor who performs this diagnosis
+        /// </summary>
         public required Guid DoctorId { get; init; }
+        
+        /// <summary>
+        /// Created at timestamp
+        /// </summary>
         public DateTimeOffset CreatedAt { get; init; }
+        
+        /// <summary>
+        /// Clinical picture snapshot
+        /// </summary>
         public required ClinicalPictureSnapshot ClinicalPicture { get; init; }
+        
+        /// <summary>
+        /// Diagnosis result snapshot
+        /// </summary>
         public required DiagnosisResultSnapshot DiagnosisResult { get; init; }
     }
 }
