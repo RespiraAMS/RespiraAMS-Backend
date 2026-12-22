@@ -1,4 +1,3 @@
-using System.ComponentModel;
 using Microsoft.EntityFrameworkCore;
 using Respira.Patient.Application.Contracts.Data;
 using Respira.Patient.Application.Contracts.Mappers;
@@ -28,17 +27,17 @@ namespace Respira.Patient.Application.Features.Patients.GetPagedPatient
                 .AsNoTracking()
                 .OrderByDescending(x => x.CreatedAt)
                 .Select(x => new PagedPatientItem
-                    {
-                        Id = x.Id,
-                        FullName = x.FullName,
-                        DateOfBirth = x.DateOfBirth,
-                        Age = x.Age(),
-                        Gender = x.Gender,
-                        MedicalRecordCode = x.MedicalRecordCode,
-                        TreatmentOutcome = x.TreatmentOutcome,
-                        Admission = x.Admission,
-                        InTreatmentDateCount = x.Discharge == null ? (DateTimeOffset.UtcNow - x.Admission).Days : ((DateTimeOffset)x.Discharge - x.Admission).Days,
-                    }
+                {
+                    Id = x.Id,
+                    FullName = x.FullName,
+                    DateOfBirth = x.DateOfBirth,
+                    Age = x.Age(),
+                    Gender = x.Gender,
+                    MedicalRecordCode = x.MedicalRecordCode,
+                    TreatmentOutcome = x.TreatmentOutcome,
+                    Admission = x.Admission,
+                    InTreatmentDateCount = x.Discharge == null ? (DateTimeOffset.UtcNow - x.Admission).Days : ((DateTimeOffset)x.Discharge - x.Admission).Days,
+                }
                 )
                 .ToListAsync(cancellationToken);
 
