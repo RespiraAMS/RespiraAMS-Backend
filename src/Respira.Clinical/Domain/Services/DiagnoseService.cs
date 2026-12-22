@@ -608,7 +608,7 @@ namespace Respira.Clinical.Domain.Services
         /// <param name="context">Clinical context</param>
         /// <param name="observations">Clinical observations</param>
         /// <returns>Diagnosis result</returns>
-        public Result<Diagnosis> Diagnose(ClinicalContext context, IEnumerable<ClinicalObservation> observations)
+        public Result<DiagnosisAssessment> Diagnose(ClinicalContext context, IEnumerable<ClinicalObservation> observations)
         {
             observations = observations.ToList().AsReadOnly();
 
@@ -689,7 +689,7 @@ namespace Respira.Clinical.Domain.Services
                 // would yield result
                 default:
                     logger.LogWarning("No severity diagnosis found");
-                    return Result<Diagnosis>.Failure(new ApplicationError(ApplicationStatus.ServerError, "Failed to perform severity diagnosis"));
+                    return Result<DiagnosisAssessment>.Failure(new ApplicationError(ApplicationStatus.ServerError, "Failed to perform severity diagnosis"));
             }
 
             // Assess infection
@@ -719,7 +719,7 @@ namespace Respira.Clinical.Domain.Services
                 egfr = CalculateEgfr(age, (double)scr.NumericValue!, isFemale, isBlackAmerican);
             }
 
-            return Result<Diagnosis>.Success(ApplicationStatus.Success, new Diagnosis
+            return Result<DiagnosisAssessment>.Success(ApplicationStatus.Success, new DiagnosisAssessment
             {
                 Severity = final.severity,
                 TreatmentSite = final.treatmentSite,
@@ -773,7 +773,7 @@ namespace Respira.Clinical.Domain.Services
         /// <param name="clinicalPicture">Clinical picture</param>
         /// <param name="diagnosis">Diagnosis result</param>
         /// <returns>List of treatment protocols used</returns>
-        public Result<IEnumerable<TreatmentProtocol>> RecommendTreatment(ClinicalContext context, ClinicalPicture clinicalPicture, Diagnosis diagnosis)
+        public Result<IEnumerable<TreatmentProtocol>> RecommendTreatment(ClinicalContext context, ClinicalPicture clinicalPicture, DiagnosisAssessment diagnosis)
         {
             // Get the list of candidate protocols using diagnosis result
             var candidates = context.TreatmentProtocols

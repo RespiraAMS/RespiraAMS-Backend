@@ -268,7 +268,6 @@ namespace Respira.Patient.Application.Test.Features.Patients.DeletePatient
                     DoctorId = Guid.CreateVersion7(),
                     DiagnosisId = Guid.CreateVersion7(),
                     AdherenceState = AdherenceState.Adhere,
-                    Diagnosis = string.Empty,
                     Status = TreatmentPlanStatus.InProgress
                 }, TestContext.Current.CancellationToken);
             }

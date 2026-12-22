@@ -1,5 +1,4 @@
 using System.Globalization;
-using ImTools;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using Respira.Clinical.Application.Contracts.Data;
@@ -8,6 +7,7 @@ using Respira.Clinical.Domain.Models;
 using Respira.Clinical.Domain.Services;
 using Respira.ServiceDefaults.Contracts.CQRS;
 using Respira.ServiceDefaults.Contracts.Results;
+using DiagnosisEntity = Respira.Clinical.Domain.Entities.Diagnosis;
 
 namespace Respira.Clinical.Application.Features.Diagnosis.Diagnose
 {
@@ -15,9 +15,9 @@ namespace Respira.Clinical.Application.Features.Diagnosis.Diagnose
         IDbContext context,
         IDiagnoseService service,
         ILogger<DiagnoseHandler> logger)
-        : IQueryHandler<DiagnoseQuery, Result<DiagnoseResult>>
+        : IQueryHandler<DiagnoseQuery, Result<DiagnosisEntity>>
     {
-        public async Task<Result<DiagnoseResult>> HandleAsync(DiagnoseQuery query, CancellationToken cancellationToken = default)
+        public async Task<Result<DiagnosisEntity>> HandleAsync(DiagnoseQuery query, CancellationToken cancellationToken = default)
         {
             // Get the clinical context for diagnosis
             var clinicalContext = new ClinicalContext
@@ -73,7 +73,7 @@ namespace Respira.Clinical.Application.Features.Diagnosis.Diagnose
                 if (clinicalContext.Variables.All(x => x.Id != observation.VariableId))
                 {
                     logger.LogDebug("Variable {variableId} not found in clinical context", observation.VariableId);
-                    return Result<DiagnoseResult>.Failure(new ApplicationError(ApplicationStatus.BadRequest, "Variable not found"));
+                    return Result<DiagnosisEntity>.Failure(new ApplicationError(ApplicationStatus.BadRequest, "Variable not found"));
                 }
 
                 var variable = clinicalContext.Variables.First(x => x.Id == observation.VariableId);
@@ -83,7 +83,7 @@ namespace Respira.Clinical.Application.Features.Diagnosis.Diagnose
                         if (!bool.TryParse(observation.Value, out var value))
                         {
                             logger.LogDebug("Receive boolean variable, but value observed is not boolean: {observation}", observation);
-                            return Result<DiagnoseResult>.Failure(new ApplicationError(ApplicationStatus.BadRequest, "Invalid observation value"));
+                            return Result<DiagnosisEntity>.Failure(new ApplicationError(ApplicationStatus.BadRequest, "Invalid observation value"));
                         }
 
                         observations.Add(new ClinicalObservation(variable, value));
@@ -92,7 +92,7 @@ namespace Respira.Clinical.Application.Features.Diagnosis.Diagnose
                         if (!decimal.TryParse(observation.Value, CultureInfo.InvariantCulture, out var numericValue))
                         {
                             logger.LogDebug("Receive numeric variable, but value observed is not numeric: {observation}", observation);
-                            return Result<DiagnoseResult>.Failure(new ApplicationError(ApplicationStatus.BadRequest, "Invalid observation value"));
+                            return Result<DiagnosisEntity>.Failure(new ApplicationError(ApplicationStatus.BadRequest, "Invalid observation value"));
                         }
 
                         observations.Add(new ClinicalObservation(variable, numericValue));
@@ -101,7 +101,7 @@ namespace Respira.Clinical.Application.Features.Diagnosis.Diagnose
                         if (string.IsNullOrWhiteSpace(observation.Value))
                         {
                             logger.LogDebug("Receive categorical variable, but value observed is empty: {observation}", observation);
-                            return Result<DiagnoseResult>.Failure(new ApplicationError(ApplicationStatus.BadRequest, "Invalid observation value"));
+                            return Result<DiagnosisEntity>.Failure(new ApplicationError(ApplicationStatus.BadRequest, "Invalid observation value"));
                         }
 
                         observations.Add(new ClinicalObservation(variable, observation.Value));
@@ -119,14 +119,14 @@ namespace Respira.Clinical.Application.Features.Diagnosis.Diagnose
                     PathogenDbCount = pathogenDbCount,
                     PathogenProvidedCount = pathogenIds.Count
                 });
-                return Result<DiagnoseResult>.Failure(new ApplicationError(ApplicationStatus.BadRequest, "Not all pathogen IDs exists in database"));
+                return Result<DiagnosisEntity>.Failure(new ApplicationError(ApplicationStatus.BadRequest, "Not all pathogen IDs exists in database"));
             }
 
             // Validate the allergies list: check if antibiotic IDs exist
             if (!query.Allergy.AllergicAntibioticIds.All(a => clinicalContext.Antibiotics.Select(x => x.Id).Contains(a)))
             {
                 logger.LogDebug("Allergies list contains invalid antibiotic IDs");
-                return Result<DiagnoseResult>.Failure(new ApplicationError(ApplicationStatus.BadRequest, "Invalid allergies list, all IDs must be valid antibiotic IDs"));
+                return Result<DiagnosisEntity>.Failure(new ApplicationError(ApplicationStatus.BadRequest, "Invalid allergies list, all IDs must be valid antibiotic IDs"));
             }
 
             // Internal business rule validation of clinical observations
@@ -134,7 +134,7 @@ namespace Respira.Clinical.Application.Features.Diagnosis.Diagnose
             if (validationResult.IsFailure())
             {
                 logger.LogDebug("Validation failed: {detail}", validationResult.Error);
-                return Result<DiagnoseResult>.Failure(validationResult.Error!);
+                return Result<DiagnosisEntity>.Failure(validationResult.Error!);
             }
 
             // Construct clinical picture
@@ -157,13 +157,39 @@ namespace Respira.Clinical.Application.Features.Diagnosis.Diagnose
                 })
             };
 
+            // Duplicate the clinical picture into an immutable value snapshot now,
+            // before any reference data can change.
+            var clinicalPictureSnapshot = new ClinicalPictureSnapshot
+            {
+                Observations = [.. picture.Observations.Select(o => new ClinicalObservationSnapshot
+                {
+                    Variable = new ClinicalVariableRef(o.Variable.Id, o.Variable.Code, o.Variable.Name, o.Variable.ValueType),
+                    Value = ClinicalValueSnapshot.FromObservation(o),
+                })],
+                Allergy = new AllergySnapshot
+                {
+                    Type = picture.Allergy.Type,
+                    AllergicAntibiotics = [.. picture.Allergy.AllergicAntibiotics.Select(a =>
+                        new AntibioticRef(a.Id, a.Name, a.Classification))],
+                    OtherAllergy = picture.Allergy.OtherAllergy,
+                },
+                SpecialMedicalHistory = [.. picture.SpecialMedicalHistory],
+                OtherInfections = [.. picture.OtherInfections],
+                MicrobialSamples = [.. picture.MicrobialSamples.Select(s => new MicrobialSampleSnapshot
+                {
+                    SampleType = s.SampleType,
+                    MicCategory = s.MicCategory,
+                    Pathogen = new PathogenRef(s.Pathogen.Id, s.Pathogen.Name),
+                })],
+            };
+
             // Start severity and infection diagnosis
             logger.LogInformation("Start severity and infection assessment diagnosis");
             var diagnosisResult = service.Diagnose(clinicalContext, observations);
             if (diagnosisResult.IsFailure())
             {
                 logger.LogDebug("Severity and infection diagnosis failed: {error}", diagnosisResult.Error);
-                return Result<DiagnoseResult>.Failure(diagnosisResult.Error!);
+                return Result<DiagnosisEntity>.Failure(diagnosisResult.Error!);
             }
             var diagnosis = diagnosisResult.Data!;
             logger.LogInformation("Complete severity and infection assessment diagnosis");
@@ -174,7 +200,7 @@ namespace Respira.Clinical.Application.Features.Diagnosis.Diagnose
             if (microbialResult.IsFailure())
             {
                 logger.LogDebug("Microbialogical test diagnosis failed: {error}", microbialResult.Error);
-                return Result<DiagnoseResult>.Failure(microbialResult.Error!);
+                return Result<DiagnosisEntity>.Failure(microbialResult.Error!);
             }
             var microbial = microbialResult.Data!;
             logger.LogInformation("Complete microbial test");
@@ -185,51 +211,100 @@ namespace Respira.Clinical.Application.Features.Diagnosis.Diagnose
             if (treatmentResult.IsFailure())
             {
                 logger.LogDebug("Recommend treatment failed: {error}", treatmentResult.Error);
-                return Result<DiagnoseResult>.Failure(treatmentResult.Error!);
+                return Result<DiagnosisEntity>.Failure(treatmentResult.Error!);
             }
             var treatment = treatmentResult.Data!;
             logger.LogInformation("End recommend treatment protocols");
 
-            // Construct final result
-            var result = new DiagnoseResult
+            var diagnosisResultSnapshot = new DiagnosisResultSnapshot
             {
-                DiagnosisId = Guid.CreateVersion7(),
                 Severity = diagnosis.Severity,
                 TreatmentSite = diagnosis.TreatmentSite,
-                MetricsSeverityDiagnosis = diagnosis.MetricsSeverityDiagnosis,
-                WorthSuspected = [.. diagnosis.WorthSuspected.Select(p => new PathogenResult(p.Id, p.Name))],
-                HeavySuspected = [.. diagnosis.HeavySuspected.Select(p => new PathogenResult(p.Id, p.Name))],
-                Evidences = [.. diagnosis.Evidences],
-                MissingVariables = [.. diagnosis.MissingVariables.Select(v => new ClinicalVariableResult(v.Id, v.Name, v.Code))],
+                MetricsSeverityDiagnosis = [.. diagnosis.MetricsSeverityDiagnosis.Select(MapMetricSeverityDiagnosis)],
+                HeavySuspected = [.. diagnosis.HeavySuspected.Select(p => new PathogenRef(p.Id, p.Name))],
+                WorthSuspected = [.. diagnosis.WorthSuspected.Select(p => new PathogenRef(p.Id, p.Name))],
+                Evidences = [.. diagnosis.Evidences.Select(MapEvidence)],
+                MissingVariables = [.. diagnosis.MissingVariables.Select(v =>
+                    new ClinicalVariableRef(v.Id, v.Code, v.Name, v.ValueType))],
                 IsPatientPregnantOrInLactationPhase = diagnosis.IsPatientPregnantOrInLactationPhase,
                 Egfr = diagnosis.Egfr,
-                OtherInfections = query.OtherInfections,
-                MicrobialTestResults = microbial.Select(x => new MicrobialTestResult
+                MicrobialTestResults = [.. microbial.Select(x => new MicrobialTestResultSnapshot
                 {
                     SampleType = x.MicrobialSampleType,
                     Category = x.MicCategory,
-                    Pathogen = new PathogenResult(x.Pathogen.Id, x.Pathogen.Name),
-                    Antibiotics = x.Antibiotics.Select(x => new AntibioticResult(x.Id, x.Name, x.Classification))
-                }),
-                Allergy = new AllergyResult
-                {
-                    Type = picture.Allergy.Type,
-                    OtherAllergy = picture.Allergy.OtherAllergy,
-                    AllergicAntibiotics = picture.Allergy.AllergicAntibiotics
-                        .Select(x => new AntibioticResult(x.Id, x.Name, x.Classification))
-                },
-                Protocols = treatment.Select(x => new TreatmentProtocolResult
+                    Pathogen = new PathogenRef(x.Pathogen.Id, x.Pathogen.Name),
+                    Antibiotics = [.. x.Antibiotics.Select(a => new AntibioticRef(a.Id, a.Name, a.Classification))],
+                })],
+                Protocols = [.. treatment.Select(x => new TreatmentProtocolSnapshot
                 {
                     Id = x.Id,
                     Severity = x.Severity,
                     TreatmentSite = x.TreatmentSite,
-                    Pathogens = x.Pathogens.Select(p => new PathogenResult(p.Id, p.Name)),
-                    Criteria = x.Criteria.Select(c => new CriterionResult(c.Id, c.Name, c.Formula.ToString()!)),
-                    Medicines = x.Treatments.Select(mc => mc.Combination.Select(a => new AntibioticResult(a.Id, a.Name, a.Classification)))
-                })
+                    Pathogens = [.. x.Pathogens.Select(p => new PathogenRef(p.Id, p.Name))],
+                    Criteria = [.. x.Criteria.Select(c => new CriterionRef(c.Id, c.Name, c.Formula.ToString()!))],
+                    Medicines = [.. x.Treatments.Select(t =>
+                        (IReadOnlyList<AntibioticRef>)t.Combination
+                            .Select(a => new AntibioticRef(a.Id, a.Name, a.Classification))
+                            .ToList())],
+                })],
             };
 
-            return Result<DiagnoseResult>.Success(ApplicationStatus.Success, result);
+            var diagnosisSnapshot = new DiagnosisEntity
+            {
+                Id = Guid.CreateVersion7(),
+                DoctorId = query.DoctorId,
+                CreatedAt = DateTimeOffset.UtcNow,
+                ClinicalPicture = clinicalPictureSnapshot,
+                DiagnosisResult = diagnosisResultSnapshot,
+            };
+
+            await context.Diagnoses.AddAsync(diagnosisSnapshot, cancellationToken);
+            await context.SaveChangesAsync(cancellationToken);
+
+            return Result<DiagnosisEntity>.Success(ApplicationStatus.Success, diagnosisSnapshot);
+        }
+
+        private static MetricSeverityDiagnosisSnapshot MapMetricSeverityDiagnosis(MetricsSeverityDiagnosis diagnosis)
+        {
+            return diagnosis switch
+            {
+                ScoreMetricsSeverityDiagnosis score => new MetricSeverityDiagnosisSnapshot
+                {
+                    Code = diagnosis.Code,
+                    Kind = MetricDiagnosisKind.Score,
+                    Severity = diagnosis.Severity,
+                    TreatmentSite = diagnosis.TreatmentSite,
+                    Score = score.Score,
+                    Evidences = [.. diagnosis.Evidences.Select(MapEvidence)],
+                },
+                MajorMinorMetricsSeverityDiagnosis majorMinor => new MetricSeverityDiagnosisSnapshot
+                {
+                    Code = diagnosis.Code,
+                    Kind = MetricDiagnosisKind.MajorMinor,
+                    Severity = diagnosis.Severity,
+                    TreatmentSite = diagnosis.TreatmentSite,
+                    MajorMatched = majorMinor.MajorMatched,
+                    MinorMatched = majorMinor.MinorMatched,
+                    Evidences = [.. diagnosis.Evidences.Select(MapEvidence)],
+                },
+                _ => throw new InvalidOperationException(
+                    $"Unsupported metrics severity diagnosis type: {diagnosis.GetType().Name}"),
+            };
+        }
+
+        private static EvidenceSnapshot MapEvidence(Evidence evidence)
+        {
+            return new EvidenceSnapshot
+            {
+                Source = evidence.Source,
+                Formula = evidence.Formula,
+                RelatedObservations = [.. evidence.RelatedObservations.Select(o =>
+                    new ObservationReferenceSnapshot(o.Variable, ClinicalValueSnapshot.FromValue(o.Value)))],
+                MissingVariables = [.. evidence.MissingVariables],
+                EvaluatedValue = ClinicalValueSnapshot.FromValue(evidence.EvaluatedValue),
+                Score = evidence.Score,
+                IsMajor = evidence.IsMajor,
+            };
         }
     }
 }

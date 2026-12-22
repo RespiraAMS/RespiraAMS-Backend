@@ -92,13 +92,11 @@ namespace Respira.Patient.Application.Test.Features.TreatmentPlans.CloseTreatmen
             DateTimeOffset? updatedAt = null,
             bool softDeleted = false)
         {
-            var diagnosisId = Guid.CreateVersion7();
             var plan = new TreatmentPlan
             {
                 PatientId = patientId,
                 DoctorId = Guid.CreateVersion7(),
-                DiagnosisId = diagnosisId,
-                Diagnosis = DiagnosisJson(diagnosisId),
+                DiagnosisId = Guid.CreateVersion7(),
                 Medicines =
                 [
                     new Antibiotic(Guid.CreateVersion7(), "Meropenem", "Reserve"),
@@ -140,19 +138,6 @@ namespace Respira.Patient.Application.Test.Features.TreatmentPlans.CloseTreatmen
         #endregion
 
         #region Command helpers
-
-        private static string DiagnosisJson(Guid diagnosisId)
-        {
-            return $$"""
-                {
-                  "diagnosisId": "{{diagnosisId}}",
-                  "severity": "Severe",
-                  "treatmentSite": "Inpatient",
-                  "egfr": 48.5,
-                  "isPatientPregnantOrInLactationPhase": false
-                }
-                """;
-        }
 
         private static CloseTreatmentPlanCommand CreateCommand(
             Guid treatmentPlanId,
@@ -217,7 +202,6 @@ namespace Respira.Patient.Application.Test.Features.TreatmentPlans.CloseTreatmen
             Assert.Equal(seeded.PatientId, saved.PatientId);
             Assert.Equal(seeded.DoctorId, saved.DoctorId);
             Assert.Equal(seeded.DiagnosisId, saved.DiagnosisId);
-            Assert.Equal(seeded.Diagnosis, saved.Diagnosis);
             Assert.Equal(seeded.Medicines, saved.Medicines);
             Assert.Equal(seeded.ReasonForMedicineChoice, saved.ReasonForMedicineChoice);
             Assert.Equal(seeded.AdherenceState, saved.AdherenceState);
@@ -279,7 +263,7 @@ namespace Respira.Patient.Application.Test.Features.TreatmentPlans.CloseTreatmen
             Assert.Equal(originalReason, unchanged.CloseReason);
             Assert.Equal(SeedUpdatedAt, unchanged.UpdatedAt);
             Assert.Equal(seeded.DoctorId, unchanged.DoctorId);
-            Assert.Equal(seeded.Diagnosis, unchanged.Diagnosis);
+            Assert.Equal(seeded.DiagnosisId, unchanged.DiagnosisId);
             Assert.Equal(seeded.Medicines, unchanged.Medicines);
             Assert.Equal(seeded.AdherenceState, unchanged.AdherenceState);
         }

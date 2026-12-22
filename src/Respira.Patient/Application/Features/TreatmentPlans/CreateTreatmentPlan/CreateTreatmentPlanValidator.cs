@@ -20,8 +20,7 @@ namespace Respira.Patient.Application.Features.TreatmentPlans.CreateTreatmentPla
         {
             RuleFor(x => x.DoctorId).NotEmpty().WithMessage("Doctor ID is required");
             RuleFor(x => x.PatientId).NotEmpty().WithMessage("Patient ID is required");
-            RuleFor(x => x.DiagnosisId).NotEmpty().WithMessage("Diagnsis ID is required");
-            RuleFor(x => x.Diagnosis).NotEmpty().WithMessage("Diagnosis is required");
+            RuleFor(x => x.DiagnosisId).NotEmpty().WithMessage("Diagnosis ID is required");
             RuleFor(x => x.Medicines).NotEmpty().WithMessage("Medicines must not be empty");
             RuleForEach(x => x.Medicines).SetValidator(new AntibioticValidator());
             RuleFor(x => x)

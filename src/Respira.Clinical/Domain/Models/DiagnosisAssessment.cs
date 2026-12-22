@@ -3,7 +3,7 @@ using Respira.Clinical.Domain.Enums;
 
 namespace Respira.Clinical.Domain.Models
 {
-    public record Diagnosis
+    public record DiagnosisAssessment
     {
         /// <summary>
         /// Final severity diagnosis
@@ -16,7 +16,7 @@ namespace Respira.Clinical.Domain.Models
         public required TreatmentSite TreatmentSite { get; set; }
 
         /// <summary>
-        /// The list of invidual diagnosis result of severity metric
+        /// The list of individual diagnosis result of severity metric
         /// </summary>
         public required IEnumerable<MetricsSeverityDiagnosis> MetricsSeverityDiagnosis { get; set; }
 

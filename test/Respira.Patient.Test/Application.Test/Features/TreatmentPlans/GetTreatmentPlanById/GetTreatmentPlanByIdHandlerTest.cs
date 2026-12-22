@@ -89,17 +89,15 @@ namespace Respira.Patient.Application.Test.Features.TreatmentPlans.GetTreatmentP
             List<Antibiotic>? medicines = null,
             string? reasonForMedicineChoice =
                 "Blood culture grew Pseudomonas aeruginosa; escalated to meropenem and added vancomycin for suspected MRSA",
-            string? diagnosis = null,
+            Guid? diagnosisId = null,
             Guid? doctorId = null,
             bool softDeleted = false)
         {
-            var diagnosisId = Guid.CreateVersion7();
             var plan = new TreatmentPlan
             {
                 PatientId = patientId,
                 DoctorId = doctorId ?? Guid.CreateVersion7(),
-                DiagnosisId = diagnosisId,
-                Diagnosis = diagnosis ?? DiagnosisJson(diagnosisId),
+                DiagnosisId = diagnosisId ?? Guid.CreateVersion7(),
                 Medicines = medicines ??
                 [
                     new Antibiotic(Guid.CreateVersion7(), "Meropenem", "Reserve"),
@@ -125,19 +123,6 @@ namespace Respira.Patient.Application.Test.Features.TreatmentPlans.GetTreatmentP
         #endregion
 
         #region Query helpers
-
-        private static string DiagnosisJson(Guid diagnosisId)
-        {
-            return $$"""
-                {
-                  "diagnosisId": "{{diagnosisId}}",
-                  "severity": "Severe",
-                  "treatmentSite": "Inpatient",
-                  "egfr": 48.5,
-                  "isPatientPregnantOrInLactationPhase": false
-                }
-                """;
-        }
 
         private static GetTreatmentPlanByIdQuery CreateQuery(Guid id)
         {
@@ -172,7 +157,7 @@ namespace Respira.Patient.Application.Test.Features.TreatmentPlans.GetTreatmentP
 
         /*
          * Business rule: the detail view exposes the plan with its patient identity,
-         * doctor, raw diagnosis payload, prescribed medicines and current state.
+         * doctor, diagnosis ID, prescribed medicines and current state.
          */
         [Fact]
         public async Task GetTreatmentPlanById_ExistingInProgressPlan_ReturnsAllFields()
@@ -198,7 +183,7 @@ namespace Respira.Patient.Application.Test.Features.TreatmentPlans.GetTreatmentP
             Assert.Equal("Võ Thanh Tùng", plan.Patient.Name);
 
             Assert.Equal(seeded.DoctorId, plan.DoctorId);
-            Assert.Equal(seeded.Diagnosis, plan.Diagnosis);
+            Assert.Equal(seeded.DiagnosisId, plan.DiagnosisId);
             Assert.Equal(seeded.Medicines, plan.Medicines);
             Assert.Equal(
                 seeded.ReasonForMedicineChoice,
@@ -265,18 +250,15 @@ namespace Respira.Patient.Application.Test.Features.TreatmentPlans.GetTreatmentP
                 patient.Id,
                 adherenceState: AdherenceState.Adhere,
                 status: TreatmentPlanStatus.Closed,
-                closeReason: "Completed the initial antibiotic course",
-                diagnosis: "{\"summary\":\"Initial admission\"}");
+                closeReason: "Completed the initial antibiotic course");
 
             var requestedPlan = await SeedPlanAsync(
                 patient.Id,
-                adherenceState: AdherenceState.NotAdhere,
-                diagnosis: "{\"summary\":\"Relapsed after discharge\"}");
+                adherenceState: AdherenceState.NotAdhere);
 
             var newerPlan = await SeedPlanAsync(
                 patient.Id,
-                adherenceState: AdherenceState.NotAdhereValid,
-                diagnosis: "{\"summary\":\"Follow-up review\"}");
+                adherenceState: AdherenceState.NotAdhereValid);
 
             var result = await _handler.HandleAsync(
                 CreateQuery(requestedPlan.Id),
@@ -286,7 +268,7 @@ namespace Respira.Patient.Application.Test.Features.TreatmentPlans.GetTreatmentP
 
             // The lookup is by ID, so sibling plans must never leak into the result
             Assert.Equal(requestedPlan.Id, plan.Id);
-            Assert.Equal(requestedPlan.Diagnosis, plan.Diagnosis);
+            Assert.Equal(requestedPlan.DiagnosisId, plan.DiagnosisId);
             Assert.Equal(AdherenceState.NotAdhere, plan.AdherenceState);
             Assert.Equal(TreatmentPlanStatus.InProgress, plan.Status);
             Assert.NotEqual(olderPlan.Id, plan.Id);

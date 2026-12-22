@@ -17,7 +17,7 @@ namespace Respira.Patient.Application.Features.TreatmentPlans.GetTreatmentPlanBy
                     Id = x.Id,
                     Patient = new PatientResult(x.Patient.Id, x.Patient.FullName),
                     DoctorId = x.DoctorId,
-                    Diagnosis = x.Diagnosis,
+                    DiagnosisId = x.DiagnosisId,
                     Medicines = x.Medicines,
                     ReasonForMedicineChoice = x.ReasonForMedicineChoice,
                     AdherenceState = x.AdherenceState,

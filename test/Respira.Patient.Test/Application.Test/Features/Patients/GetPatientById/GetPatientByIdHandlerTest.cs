@@ -199,7 +199,6 @@ namespace Respira.Patient.Application.Test.Features.Patients.GetPatientById
                 DoctorId = Guid.CreateVersion7(),
                 DiagnosisId = Guid.CreateVersion7(),
                 Medicines = [],
-                Diagnosis = "",
                 AdherenceState = AdherenceState.Adhere,
                 Status = TreatmentPlanStatus.InProgress
             };

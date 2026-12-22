@@ -1,4 +1,3 @@
-using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using Respira.Clinical.Application.Contracts.Data;
@@ -14,14 +13,9 @@ using Wolverine;
  * doctor -clinical picture-> server -diagnosis result-> doctor -pick medicines-> server
  * which has need actor response in a middle of the flow,
  * so we need to split the whole flow into separate handlers.
- * Because of that, it's acceptable to reference the DiagnoseResult
- * class (which normally anti-pattern in a Vertical Slice Architecture)
- *
- * Another thing to note: the validation rule for reason required
- * the evaluation of adherence, which should be checked
- * on the handler instead of validator (for UX, we can just design 
- * the client in a clever way so that the reason check can be
- * achieve in client side as well).
+ * The diagnosis result is persisted as an immutable snapshot by the diagnose
+ * handler, so this handler only needs its ID and can evaluate adherence from
+ * the stored treatment protocols.
  */
 
 namespace Respira.Clinical.Application.Features.Diagnosis.ConfirmTreatment
@@ -32,34 +26,17 @@ namespace Respira.Clinical.Application.Features.Diagnosis.ConfirmTreatment
         ILogger<ConfirmTreatmentHandler> logger)
         : IQueryHandler<ConfirmTreatmentQuery, Result>
     {
-        private static readonly JsonSerializerOptions Options = new(JsonSerializerOptions.Web);
-
         public async Task<Result> HandleAsync(ConfirmTreatmentQuery query, CancellationToken cancellationToken = default)
         {
-            // The diagnosis is client-supplied raw JSON. Read only the parts
-            // needed for validation; the rest is forwarded to the patient
-            // service exactly as the doctor received it.
-            if (query.Diagnosis.ValueKind != JsonValueKind.Object)
+            var diagnosis = await context.Diagnoses
+                .AsNoTracking()
+                .FirstOrDefaultAsync(x => x.Id == query.DiagnosisId, cancellationToken);
+            if (diagnosis is null)
             {
-                return Result.Failure(new ApplicationError(ApplicationStatus.BadRequest, "Diagnosis result is required"));
-            }
-
-            ConfirmDiagnosisView? diagnosis;
-            try
-            {
-                diagnosis = query.Diagnosis.Deserialize<ConfirmDiagnosisView>(Options);
-            }
-            catch (JsonException ex)
-            {
-                logger.LogDebug(ex, "Malformed diagnosis payload");
-                return Result.Failure(new ApplicationError(ApplicationStatus.BadRequest, "Diagnosis result is malformed"));
-            }
-
-            if (diagnosis is null || diagnosis.DiagnosisId == Guid.Empty)
-            {
+                logger.LogDebug("Diagnosis not found: {DiagnosisId}", query.DiagnosisId);
                 return Result.Failure(new ApplicationError(
-                    ApplicationStatus.BadRequest,
-                    "Diagnosis result is missing the diagnosis ID"));
+                    ApplicationStatus.ResourceNotFound,
+                    "Diagnosis not found"));
             }
 
             // Get and validate antibiotic IDs
@@ -76,15 +53,13 @@ namespace Respira.Clinical.Application.Features.Diagnosis.ConfirmTreatment
                 return Result.Failure(new ApplicationError(ApplicationStatus.BadRequest, "Not all medicine IDs exist in database"));
             }
 
-            // Check if this medicines picked by doctor is adherence to treatment protocol
-            // or not. Adherence is derived from the protocols carried in the
-            // client-supplied diagnosis.
-            var adherence = (diagnosis.Protocols ?? [])
-                .SelectMany(p => p.Medicines ?? [])
-                .OfType<IEnumerable<ConfirmMedicineView>>()
+            // Check if the medicines picked by the doctor adhere to a recommended
+            // treatment protocol stored in the diagnosis snapshot.
+            var adherence = diagnosis.DiagnosisResult.Protocols
+                .SelectMany(p => p.Medicines)
                 .Any(combination =>
-                        combination.Count() == query.Medicines.Count &&
-                        combination.All(a => query.Medicines.Contains(a.Id)));
+                    combination.Count == query.Medicines.Count &&
+                    combination.All(a => query.Medicines.Contains(a.Id)));
             logger.LogInformation("Is doctor medicine pick adhere to protocol: {Adhere}", adherence);
 
             // Validate business rule: if not adhere, then a reason must be provided
@@ -100,11 +75,8 @@ namespace Respira.Clinical.Application.Features.Diagnosis.ConfirmTreatment
             {
                 DoctorId = query.DoctorId,
                 PatientId = query.PatientId,
-                DiagnosisId = diagnosis.DiagnosisId,
+                DiagnosisId = query.DiagnosisId,
                 IsAdhere = adherence,
-                // Forward the client's snapshot verbatim: no re-serialization,
-                // so nothing the doctor saw is lost or reshaped on the way.
-                Diagnosis = query.Diagnosis.GetRawText(),
                 Medicines = [.. medicines.Select(x => new AntibioticQuery(x.Id, x.Name, x.Classification))],
                 ReasonForMedicineChoice = query.ReasonForMedicineChoice
             }, cancellation: cancellationToken);

@@ -4,9 +4,11 @@ using Microsoft.AspNetCore.Mvc;
 using Respira.Clinical.API.Dtos;
 using Respira.Clinical.Application.Features.Diagnosis.Diagnose;
 using Respira.Clinical.Application.Features.Diagnosis.GetDiagnoseForm;
+using Respira.Clinical.Application.Features.Diagnosis.GetDiagnosisById;
 using Respira.Clinical.Application.Features.Diagnosis.WarnAntibioticCombination;
 using Respira.ServiceDefaults.Contracts.Results;
 using Wolverine;
+using DiagnosisEntity = Respira.Clinical.Domain.Entities.Diagnosis;
 
 namespace Respira.Clinical.API.Controllers
 {
@@ -15,6 +17,25 @@ namespace Respira.Clinical.API.Controllers
     [ApiVersion("1.0")]
     public class DiagnoseController(IMessageBus bus, ILogger<DiagnoseController> logger) : ControllerBase
     {
+        private Result? TryGetDoctorId(out Guid doctorId)
+        {
+            doctorId = Guid.Empty;
+            var doctorIdRaw = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            if (doctorIdRaw is null)
+            {
+                logger.LogDebug("Failed to get doctor ID from claims");
+                return Result.Failure(new ApplicationError(ApplicationStatus.Unauthorized, "Unauthorized access"));
+            }
+
+            if (!Guid.TryParse(doctorIdRaw, out doctorId))
+            {
+                logger.LogDebug("Value in X-ID is not valid UUID");
+                return Result.Failure(new ApplicationError(ApplicationStatus.Unauthorized, "Unauthorized access"));
+            }
+
+            return null;
+        }
+
         [HttpGet]
         public async Task<IActionResult> GetDiagnosisForm()
         {
@@ -22,10 +43,24 @@ namespace Respira.Clinical.API.Controllers
             return result.ToApiResponse();
         }
 
+        [HttpGet("{id:guid}")]
+        public async Task<IActionResult> GetDiagnosis(Guid id)
+        {
+            var result = await bus.InvokeAsync<Result<DiagnosisEntity>>(new GetDiagnosisByIdQuery { Id = id });
+            return result.ToApiResponse();
+        }
+
         [HttpPost]
         public async Task<IActionResult> Diagnose([FromBody] DiagnoseQuery req)
         {
-            var result = await bus.InvokeAsync<Result<DiagnoseResult>>(req);
+            var authError = TryGetDoctorId(out var doctorId);
+            if (authError is not null)
+            {
+                return authError.ToApiResponse();
+            }
+
+            req.DoctorId = doctorId;
+            var result = await bus.InvokeAsync<Result<DiagnosisEntity>>(req);
             return result.ToApiResponse();
         }
 
@@ -42,25 +77,14 @@ namespace Respira.Clinical.API.Controllers
         public async Task<IActionResult> ConfirmTreatment([FromBody] ConfirmTreatmentRequestDto req)
         {
             // Get doctor ID from the claims
-            var doctorIdRaw = User.FindFirstValue(ClaimTypes.NameIdentifier);
-            if (doctorIdRaw is null)
+            var authError = TryGetDoctorId(out var doctorId);
+            if (authError is not null)
             {
-                logger.LogDebug("Failed to get doctor ID from claims");
-                return Result
-                    .Failure(new ApplicationError(ApplicationStatus.Unauthorized, "Unauthorized access"))
-                    .ToApiResponse();
+                return authError.ToApiResponse();
             }
 
-            if (Guid.TryParse(doctorIdRaw, out var doctorId))
-            {
-                var result = await bus.InvokeAsync<Result>(req.ToQuery(doctorId));
-                return result.ToApiResponse();
-            }
-
-            logger.LogDebug("Value in X-ID is not valid UUID");
-            return Result
-                .Failure(new ApplicationError(ApplicationStatus.Unauthorized, "Unauthorized access"))
-                .ToApiResponse();
+            var result = await bus.InvokeAsync<Result>(req.ToQuery(doctorId));
+            return result.ToApiResponse();
         }
     }
 }
