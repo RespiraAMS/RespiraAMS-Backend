@@ -177,6 +177,8 @@ namespace Respira.Patient.Application.Test.Features.Patients.GetPagedPatient
             Assert.Equal(Gender.Female, item.Gender);
             Assert.Equal("BN-2026-004817", item.MedicalRecordCode);
             Assert.Equal(TreatmentOutcome.InTreatment, item.TreatmentOutcome);
+            Assert.Equal(kieu.Admission, item.Admission, TimeSpan.FromSeconds(1));
+            Assert.Equal((DateTimeOffset.UtcNow - kieu.Admission).Days, item.InTreatmentDateCount);
 
             Assert.Equal(1, result.Data.Metadata.CurrentPage);
             Assert.Equal(2, result.Data.Metadata.PageSize);
@@ -206,6 +208,8 @@ namespace Respira.Patient.Application.Test.Features.Patients.GetPagedPatient
             Assert.Equal("Trần Hoàng Minh Quân", item.FullName);
             Assert.Equal(78, item.Age);
             Assert.Equal(TreatmentOutcome.Recovered, item.TreatmentOutcome);
+            Assert.Equal(quan.Admission, item.Admission, TimeSpan.FromSeconds(1));
+            Assert.Equal((quan.Discharge - quan.Admission)?.Days, item.InTreatmentDateCount);
             Assert.True(result.Data.Metadata.HasPreviousPage);
             Assert.False(result.Data.Metadata.HasNextPage);
             Assert.Equal(2, result.Data.Metadata.CurrentPage);
