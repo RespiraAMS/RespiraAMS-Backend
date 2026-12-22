@@ -28,7 +28,7 @@ namespace Respira.Patient.Application.Test.Features.TreatmentPlans.ReviewTreatme
             // Create handler dependencies
             _options = new DbContextOptionsBuilder<PatientDbContext>()
                 .UseNpgsql(fixture.ConnectionString).Options;
-            _context = new PatientDbContext(_options);
+            _context = new PatientDbContext(_options, TestEncryption.Service);
             var logger = new Mock<ILogger<ReviewTreatmentPlanHandler>>().Object;
 
             // Initialize handler
@@ -59,7 +59,7 @@ namespace Respira.Patient.Application.Test.Features.TreatmentPlans.ReviewTreatme
         {
             // Committed through a separate context so the handler's change tracker
             // never sees the row and only the database can satisfy the lookup
-            await using var context = new PatientDbContext(_options);
+            await using var context = new PatientDbContext(_options, TestEncryption.Service);
 
             var patient = new Domain.Entities.Patient
             {
@@ -116,7 +116,7 @@ namespace Respira.Patient.Application.Test.Features.TreatmentPlans.ReviewTreatme
                 DeletedAt = softDeleted ? SeedDeletedAt : null,
             };
 
-            await using var context = new PatientDbContext(_options);
+            await using var context = new PatientDbContext(_options, TestEncryption.Service);
             context.TreatmentPlans.Add(plan);
             await context.SaveChangesAsync(TestContext.Current.CancellationToken);
             return plan;
@@ -125,14 +125,14 @@ namespace Respira.Patient.Application.Test.Features.TreatmentPlans.ReviewTreatme
         private async Task<TreatmentPlan> LoadPlanAsync(Guid id)
         {
             // Fresh context so the handler's change tracker cannot mask a failed commit
-            await using var context = new PatientDbContext(_options);
+            await using var context = new PatientDbContext(_options, TestEncryption.Service);
             return await context.TreatmentPlans.SingleAsync(
                 x => x.Id == id, TestContext.Current.CancellationToken);
         }
 
         private async Task<TreatmentPlan> LoadPlanIgnoringFiltersAsync(Guid id)
         {
-            await using var context = new PatientDbContext(_options);
+            await using var context = new PatientDbContext(_options, TestEncryption.Service);
             return await context.TreatmentPlans.IgnoreQueryFilters().SingleAsync(
                 x => x.Id == id, TestContext.Current.CancellationToken);
         }

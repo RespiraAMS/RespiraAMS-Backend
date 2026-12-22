@@ -24,7 +24,7 @@ namespace Respira.Patient.Application.Test.Features.TreatmentPlans.GetTreatmentP
             // Create handler dependencies
             _options = new DbContextOptionsBuilder<PatientDbContext>()
                 .UseNpgsql(fixture.ConnectionString).Options;
-            _context = new PatientDbContext(_options);
+            _context = new PatientDbContext(_options, TestEncryption.Service);
 
             // Initialize handler
             _handler = new(_context);
@@ -57,7 +57,7 @@ namespace Respira.Patient.Application.Test.Features.TreatmentPlans.GetTreatmentP
         {
             // Committed through a separate context so the handler's change tracker
             // never sees the row and only the database can satisfy the lookup
-            await using var context = new PatientDbContext(_options);
+            await using var context = new PatientDbContext(_options, TestEncryption.Service);
 
             var patient = new Domain.Entities.Patient
             {
@@ -114,7 +114,7 @@ namespace Respira.Patient.Application.Test.Features.TreatmentPlans.GetTreatmentP
                 DeletedAt = softDeleted ? SeedDeletedAt : null,
             };
 
-            await using var context = new PatientDbContext(_options);
+            await using var context = new PatientDbContext(_options, TestEncryption.Service);
             context.TreatmentPlans.Add(plan);
             await context.SaveChangesAsync(TestContext.Current.CancellationToken);
             return plan;

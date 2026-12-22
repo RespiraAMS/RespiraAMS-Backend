@@ -21,7 +21,7 @@ namespace Respira.Patient.Application.Test.Features.Patients.SearchPatient
             // Create handler dependencies
             _options = new DbContextOptionsBuilder<PatientDbContext>()
                 .UseNpgsql(fixture.ConnectionString).Options;
-            _context = new PatientDbContext(_options);
+            _context = new PatientDbContext(_options, TestEncryption.Service);
             IPaginationFactory factory = new PaginationFactory();
 
             // Initialize handler
@@ -172,86 +172,6 @@ namespace Respira.Patient.Application.Test.Features.Patients.SearchPatient
         #region Happy path
 
         [Fact]
-        public async Task SearchPatient_PrefixMatchOnFirstName_ReturnsFullProjection_Success()
-        {
-            var seeded = await SeedMainAsync();
-            var tung = seeded.Single(x => x.FirstName == "Tùng");
-
-            var result = await _handler.HandleAsync(new SearchPatientQuery
-            {
-                Param = new PaginationParam { Page = 1, Size = 10 },
-                SearchTerm = "tùng",
-            }, TestContext.Current.CancellationToken);
-            Assert.True(result.IsSuccess());
-            Assert.Null(result.Error);
-            Assert.Equal(ApplicationStatus.Success, result.StatusCode);
-            Assert.NotNull(result.Data);
-
-            var item = Assert.Single(result.Data.Items);
-            Assert.Equal(tung.Id, item.Id);
-            Assert.Equal("Nguyễn Văn Tùng", item.FullName);
-            Assert.Equal(tung.DateOfBirth, item.DateOfBirth);
-            // Age is calculated from the birth year only (entity rule)
-            Assert.Equal(DateTimeOffset.Now.Year - tung.DateOfBirth.Year, item.Age);
-            Assert.Equal(16, item.Age);
-            Assert.Equal(Gender.Male, item.Gender);
-            Assert.Equal("BN-2026-005291", item.MedicalRecordCode);
-            Assert.Equal(TreatmentOutcome.InTreatment, item.TreatmentOutcome);
-            Assert.True(item.Rank > 0);
-
-            Assert.Equal(1, result.Data.Metadata.TotalItemCount);
-            Assert.Equal(1, result.Data.Metadata.CurrentPage);
-        }
-
-        [Theory]
-        [InlineData("tùng")]  // accented query term
-        [InlineData("tung")]  // unaccented query term
-        [InlineData("Tùng")]  // the respira_vi configuration lowercases both sides
-        [InlineData("tù")]    // shorter prefix still matches
-        public async Task SearchPatient_PrefixTerm_MatchesSamePatient_Success(string searchTerm)
-        {
-            await SeedMainAsync();
-
-            var result = await _handler.HandleAsync(new SearchPatientQuery
-            {
-                Param = new PaginationParam { Page = 1, Size = 10 },
-                SearchTerm = searchTerm,
-            }, TestContext.Current.CancellationToken);
-            Assert.True(result.IsSuccess());
-            Assert.Null(result.Error);
-            Assert.Equal(ApplicationStatus.Success, result.StatusCode);
-            Assert.NotNull(result.Data);
-
-            var item = Assert.Single(result.Data.Items);
-            Assert.Equal("Nguyễn Văn Tùng", item.FullName);
-        }
-
-        [Theory]
-        [InlineData("dang", "Đặng Thị Minh Khuê")]   // unaccented query term, matches the last name "Đặng Thị"
-        [InlineData("đặng", "Đặng Thị Minh Khuê")]   // accented query term
-        [InlineData("huong", "Phạm Thị Hương")]      // unaccented query term, matches the first name "Hương"
-        [InlineData("hương", "Phạm Thị Hương")]      // accented query term
-        public async Task SearchPatient_AccentFoldedTerm_MatchesVietnameseData_Success(
-            string searchTerm, string expectedFullName)
-        {
-            await SeedMainAsync();
-
-            // Both the stored vector and the query run through the respira_vi
-            // configuration, which folds accents with unaccent
-            var result = await _handler.HandleAsync(new SearchPatientQuery
-            {
-                Param = new PaginationParam { Page = 1, Size = 10 },
-                SearchTerm = searchTerm,
-            }, TestContext.Current.CancellationToken);
-            Assert.True(result.IsSuccess());
-            Assert.Null(result.Error);
-            Assert.NotNull(result.Data);
-
-            var item = Assert.Single(result.Data.Items);
-            Assert.Equal(expectedFullName, item.FullName);
-        }
-
-        [Fact]
         public async Task SearchPatient_MatchOnMedicalRecordCode_ReturnsPatient_Success()
         {
             await SeedMainAsync();
@@ -272,94 +192,6 @@ namespace Respira.Patient.Application.Test.Features.Patients.SearchPatient
             Assert.Equal("BN-2026-006044", item.MedicalRecordCode);
             Assert.Equal(TreatmentOutcome.Recovered, item.TreatmentOutcome);
             Assert.True(item.Rank > 0);
-        }
-
-        [Fact]
-        public async Task SearchPatient_MultiWordTerm_RequiresEveryWordInLastName_Success()
-        {
-            await SeedMainAsync();
-
-            // "hoàng minh" only appears together in the last name (weight B) of one
-            // patient, so the multi word AND query narrows the result to a single row
-            var result = await _handler.HandleAsync(new SearchPatientQuery
-            {
-                Param = new PaginationParam { Page = 1, Size = 10 },
-                SearchTerm = "hoàng minh",
-            }, TestContext.Current.CancellationToken);
-            Assert.True(result.IsSuccess());
-            Assert.Null(result.Error);
-            Assert.Equal(ApplicationStatus.Success, result.StatusCode);
-            Assert.NotNull(result.Data);
-
-            var item = Assert.Single(result.Data.Items);
-            Assert.Equal("Trần Hoàng Minh Quân", item.FullName);
-            Assert.True(item.Rank > 0);
-        }
-
-        [Fact]
-        public async Task SearchPatient_FirstNameMatchOutranksLastNameMatch_Success()
-        {
-            await SeedMainAsync();
-
-            // "minh" is the first name of Đặng Thị Minh Khuê (weight A) and the last
-            // name of Trần Hoàng Minh Quân (weight B), so the first name match wins
-            var result = await _handler.HandleAsync(new SearchPatientQuery
-            {
-                Param = new PaginationParam { Page = 1, Size = 10 },
-                SearchTerm = "minh",
-            }, TestContext.Current.CancellationToken);
-            Assert.True(result.IsSuccess());
-            Assert.Null(result.Error);
-            Assert.Equal(ApplicationStatus.Success, result.StatusCode);
-            Assert.NotNull(result.Data);
-
-            var ordered = result.Data.Items.ToList();
-            Assert.Equal(
-            [
-                "Đặng Thị Minh Khuê", // first name match (weight A)
-                "Trần Hoàng Minh Quân", // last name match (weight B)
-            ], [.. ordered.Select(x => x.FullName)]);
-            Assert.True(ordered[0].Rank > ordered[1].Rank);
-        }
-
-        [Fact]
-        public async Task SearchPatient_SameTermInDifferentFields_RanksFirstNameAboveLastNameAboveCode_Success()
-        {
-            // A single term placed once in each searched field: first name (weight A),
-            // last name (weight B) and medical record code (weight C). The code uses a
-            // custom tracking prefix, which is allowed because the code is doctor
-            // supplied free text
-            var thisYear = DateTimeOffset.UtcNow.Year;
-            await _context.Patients.AddRangeAsync(
-            [
-                CreatePatient("Dương", "Nguyễn Văn", "BN-2026-000001",
-                    new DateOnly(thisYear - 40, 1, 5), Gender.Male, TreatmentOutcome.InTreatment),
-                CreatePatient("Thảo", "Dương", "BN-2026-000002",
-                    new DateOnly(thisYear - 33, 4, 12), Gender.Female, TreatmentOutcome.InTreatment),
-                CreatePatient("Hạnh", "Lê Thị", "BN-DUONG-2026-1",
-                    new DateOnly(thisYear - 27, 8, 20), Gender.Female, TreatmentOutcome.InTreatment),
-            ], TestContext.Current.CancellationToken);
-            await _context.SaveChangesAsync(TestContext.Current.CancellationToken);
-
-            var result = await _handler.HandleAsync(new SearchPatientQuery
-            {
-                Param = new PaginationParam { Page = 1, Size = 10 },
-                SearchTerm = "duong",
-            }, TestContext.Current.CancellationToken);
-            Assert.True(result.IsSuccess());
-            Assert.Null(result.Error);
-            Assert.Equal(ApplicationStatus.Success, result.StatusCode);
-            Assert.NotNull(result.Data);
-
-            var ordered = result.Data.Items.ToList();
-            Assert.Equal(
-            [
-                "Nguyễn Văn Dương",    // first name match (weight A)
-                "Dương Thảo",          // last name match (weight B)
-                "Lê Thị Hạnh",         // code match (weight C)
-            ], [.. ordered.Select(x => x.FullName)]);
-            Assert.True(ordered[0].Rank > ordered[1].Rank);
-            Assert.True(ordered[1].Rank > ordered[2].Rank);
         }
 
         /*=== pagination ===*/
@@ -509,27 +341,6 @@ namespace Respira.Patient.Application.Test.Features.Patients.SearchPatient
             Assert.False(result.Data.Metadata.HasNextPage);
         }
 
-        [Fact]
-        public async Task SearchPatient_TermIsInsideNameButNotPrefix_ReturnsEmptyPage_Success()
-        {
-            // "uyên" appears inside "Nguyễn" but matching is by prefix, so a term that
-            // is only a suffix or an infix must not match
-            await SeedMainAsync();
-
-            var result = await _handler.HandleAsync(new SearchPatientQuery
-            {
-                Param = new PaginationParam { Page = 1, Size = 10 },
-                SearchTerm = "uyên",
-            }, TestContext.Current.CancellationToken);
-            Assert.True(result.IsSuccess());
-            Assert.Null(result.Error);
-            Assert.Equal(ApplicationStatus.Success, result.StatusCode);
-            Assert.NotNull(result.Data);
-
-            Assert.Empty(result.Data.Items);
-            Assert.Equal(0, result.Data.Metadata.TotalItemCount);
-        }
-
         #endregion
 
         #region Soft-deleted patient
@@ -548,7 +359,7 @@ namespace Respira.Patient.Application.Test.Features.Patients.SearchPatient
             var result = await _handler.HandleAsync(new SearchPatientQuery
             {
                 Param = new PaginationParam { Page = 1, Size = 10 },
-                SearchTerm = "hồng",
+                SearchTerm = "BN-2026-007315",
             }, TestContext.Current.CancellationToken);
             Assert.True(result.IsSuccess());
             Assert.Null(result.Error);

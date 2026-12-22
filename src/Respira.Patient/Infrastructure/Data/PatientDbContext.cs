@@ -1,7 +1,9 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
 using Respira.Patient.Application.Contracts.Data;
+using Respira.Patient.Application.Contracts.Security;
 using Respira.Patient.Domain.Entities;
+using Respira.Patient.Infrastructure.Util.Database;
 using Respira.ServiceDefaults.Auditing;
 using Respira.ServiceDefaults.Utils.FullTextSearch;
 
@@ -9,6 +11,7 @@ namespace Respira.Patient.Infrastructure.Data
 {
     public class PatientDbContext(
         DbContextOptions<PatientDbContext> options,
+        IEncryptionService encryptionService,
         IAuditContextAccessor? auditContextAccessor = null
     ) : AuditableDbContext(options, "Patient", auditContextAccessor), IDbContext
     {
@@ -93,6 +96,18 @@ namespace Respira.Patient.Infrastructure.Data
             modelBuilder.Entity<Domain.Entities.Patient>().ToTable("patients");
             modelBuilder.Entity<Domain.Entities.Patient>().Property(x => x.Gender).HasConversion<string>();
             modelBuilder.Entity<Domain.Entities.Patient>().Property(x => x.TreatmentOutcome).HasConversion<string>();
+            modelBuilder.Entity<Domain.Entities.Patient>()
+                .Property(x => x.FirstName)
+                .IsEncrypted(encryptionService, "Patient.FirstName");
+            modelBuilder.Entity<Domain.Entities.Patient>()
+                .Property(x => x.LastName)
+                .IsEncrypted(encryptionService, "Patient.LastName");
+            modelBuilder.Entity<Domain.Entities.Patient>()
+                .Property(x => x.HealthInsuranceCard)
+                .IsEncrypted(encryptionService, "Patient.HealthInsuranceCard");
+            modelBuilder.Entity<Domain.Entities.Patient>()
+                .Property(x => x.PhoneNumber)
+                .IsEncrypted(encryptionService, "Patient.PhoneNumber");
             modelBuilder.Entity<Domain.Entities.Patient>().Ignore(x => x.FullName);
             modelBuilder.Entity<Domain.Entities.Patient>()
                 .HasGeneratedTsVectorColumn(

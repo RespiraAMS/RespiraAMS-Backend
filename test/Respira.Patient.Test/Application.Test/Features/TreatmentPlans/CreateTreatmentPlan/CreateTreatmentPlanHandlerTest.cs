@@ -28,7 +28,7 @@ namespace Respira.Patient.Application.Test.Features.TreatmentPlans.CreateTreatme
             // Create handler dependencies
             _options = new DbContextOptionsBuilder<PatientDbContext>()
                 .UseNpgsql(fixture.ConnectionString).Options;
-            _context = new PatientDbContext(_options);
+            _context = new PatientDbContext(_options, TestEncryption.Service);
             var logger = new Mock<ILogger<CreateTreatmentPlanHandler>>().Object;
 
             // Initialize handler
@@ -101,7 +101,7 @@ namespace Respira.Patient.Application.Test.Features.TreatmentPlans.CreateTreatme
         {
             // Committed through a separate context so the handler's change tracker
             // never sees the rows and only the database can satisfy the lookups
-            await using var context = new PatientDbContext(_options);
+            await using var context = new PatientDbContext(_options, TestEncryption.Service);
 
             var main = Patient(
                 "Thanh Tùng",
@@ -196,7 +196,7 @@ namespace Respira.Patient.Application.Test.Features.TreatmentPlans.CreateTreatme
                 DeletedAt = softDeleted ? SeedDeletedAt : null,
             };
 
-            await using var context = new PatientDbContext(_options);
+            await using var context = new PatientDbContext(_options, TestEncryption.Service);
             context.TreatmentPlans.Add(plan);
             await context.SaveChangesAsync(TestContext.Current.CancellationToken);
             return plan;
@@ -251,14 +251,14 @@ namespace Respira.Patient.Application.Test.Features.TreatmentPlans.CreateTreatme
         private async Task<TreatmentPlan> LoadPlanAsync(Guid id)
         {
             // Fresh context so the handler's change tracker cannot mask a failed commit
-            await using var context = new PatientDbContext(_options);
+            await using var context = new PatientDbContext(_options, TestEncryption.Service);
             return await context.TreatmentPlans.SingleAsync(
                 x => x.Id == id, TestContext.Current.CancellationToken);
         }
 
         private async Task<int> CountPlansAsync(Guid? patientId = null)
         {
-            await using var context = new PatientDbContext(_options);
+            await using var context = new PatientDbContext(_options, TestEncryption.Service);
             var query = context.TreatmentPlans.IgnoreQueryFilters();
             if (patientId is not null)
             {
@@ -388,7 +388,7 @@ namespace Respira.Patient.Application.Test.Features.TreatmentPlans.CreateTreatme
             Assert.Equal(newDiagnosisId, created.DiagnosisId);
 
             Assert.Equal(2, await CountPlansAsync(patients.Main.Id));
-            await using var verify = new PatientDbContext(_options);
+            await using var verify = new PatientDbContext(_options, TestEncryption.Service);
             Assert.Equal(1, await verify.TreatmentPlans.CountAsync(
                 x => x.Id == seeded.Id, TestContext.Current.CancellationToken));
         }
@@ -417,7 +417,7 @@ namespace Respira.Patient.Application.Test.Features.TreatmentPlans.CreateTreatme
             Assert.Equal(patients.Other.Id, created.PatientId);
             Assert.Equal(diagnosisId, created.DiagnosisId);
 
-            await using var verify = new PatientDbContext(_options);
+            await using var verify = new PatientDbContext(_options, TestEncryption.Service);
             Assert.Equal(2, await verify.TreatmentPlans.IgnoreQueryFilters()
                 .CountAsync(x => x.DiagnosisId == diagnosisId, TestContext.Current.CancellationToken));
         }

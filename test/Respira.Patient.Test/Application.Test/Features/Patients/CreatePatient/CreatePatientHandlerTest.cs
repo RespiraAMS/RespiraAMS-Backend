@@ -19,7 +19,7 @@ namespace Respira.Patient.Application.Test.Features.Patients.CreatePatient
         {
             // Create handler dependencies
             _options = new DbContextOptionsBuilder<PatientDbContext>().UseNpgsql(fixture.ConnectionString).Options;
-            _context = new PatientDbContext(_options);
+            _context = new PatientDbContext(_options, TestEncryption.Service);
             var mapper = new CreatePatientMapper();
             var logger = new Mock<ILogger<CreatePatientHandler>>().Object;
 
@@ -63,7 +63,7 @@ namespace Respira.Patient.Application.Test.Features.Patients.CreatePatient
             var createdId = result.Data.Id;
 
             // Verify through a fresh context so the change tracker cannot mask a failed commit
-            await using var freshContext = new PatientDbContext(_options);
+            await using var freshContext = new PatientDbContext(_options, TestEncryption.Service);
             var saved = await freshContext.Patients.SingleAsync(
                 x => x.Id == createdId, TestContext.Current.CancellationToken);
             Assert.Equal(command.FirstName, saved.FirstName);
@@ -111,7 +111,7 @@ namespace Respira.Patient.Application.Test.Features.Patients.CreatePatient
             Assert.NotNull(result.Data);
             var createdId = result.Data.Id;
 
-            await using var freshContext = new PatientDbContext(_options);
+            await using var freshContext = new PatientDbContext(_options, TestEncryption.Service);
             var saved = await freshContext.Patients.SingleAsync(
                 x => x.Id == createdId, TestContext.Current.CancellationToken);
             Assert.Equal("My Linh", saved.FirstName);
@@ -139,7 +139,7 @@ namespace Respira.Patient.Application.Test.Features.Patients.CreatePatient
             Assert.NotNull(result.Data);
             var createdId = result.Data.Id;
 
-            await using var freshContext = new PatientDbContext(_options);
+            await using var freshContext = new PatientDbContext(_options, TestEncryption.Service);
             var saved = await freshContext.Patients.SingleAsync(
                 x => x.Id == createdId, TestContext.Current.CancellationToken);
             Assert.Equal((decimal)height, saved.Height);
@@ -227,7 +227,7 @@ namespace Respira.Patient.Application.Test.Features.Patients.CreatePatient
         {
             // Committed through a separate context so the handler's change tracker
             // never sees the row and the conflict can only come from the database
-            await using var context = new PatientDbContext(_options);
+            await using var context = new PatientDbContext(_options, TestEncryption.Service);
             var patient = new CreatePatientMapper().ToModel(ValidCommand()).Data!;
             await context.Patients.AddAsync(patient, TestContext.Current.CancellationToken);
             await context.SaveChangesAsync(TestContext.Current.CancellationToken);
