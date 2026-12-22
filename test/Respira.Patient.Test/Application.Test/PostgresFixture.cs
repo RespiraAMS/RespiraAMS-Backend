@@ -33,7 +33,7 @@ namespace Respira.Patient.Application.Test
                 .UseNpgsql(ConnectionString)
                 .Options;
 
-            await using var context = new PatientDbContext(options);
+            await using var context = new PatientDbContext(options, TestEncryption.Service);
 
 
             // Apply real migrations

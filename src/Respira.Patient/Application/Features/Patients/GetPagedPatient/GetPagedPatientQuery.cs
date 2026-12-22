@@ -72,9 +72,9 @@ namespace Respira.Patient.Application.Features.Patients.GetPagedPatient
         /// Patient's treatment outcome
         /// </summary>
         public required TreatmentOutcome TreatmentOutcome { get; set; }
-        
+
         public required DateTimeOffset Admission { get; set; }
-        
+
         public required int InTreatmentDateCount { get; set; }
     }
 }

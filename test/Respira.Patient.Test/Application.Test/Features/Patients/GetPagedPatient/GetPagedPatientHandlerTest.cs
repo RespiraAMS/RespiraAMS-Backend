@@ -20,7 +20,7 @@ namespace Respira.Patient.Application.Test.Features.Patients.GetPagedPatient
         {
             // Create handler dependencies
             _options = new DbContextOptionsBuilder<PatientDbContext>().UseNpgsql(fixture.ConnectionString).Options;
-            _context = new PatientDbContext(_options);
+            _context = new PatientDbContext(_options, TestEncryption.Service);
             IPaginationFactory factory = new PaginationFactory();
 
             // Initialize handler
@@ -56,7 +56,7 @@ namespace Respira.Patient.Application.Test.Features.Patients.GetPagedPatient
          */
         private async Task<(Domain.Entities.Patient Kieu, Domain.Entities.Patient Tung, Domain.Entities.Patient Quan)> SeedAsync()
         {
-            await using var context = new PatientDbContext(_options);
+            await using var context = new PatientDbContext(_options, TestEncryption.Service);
             var baseTime = DateTimeOffset.UtcNow;
             var thisYear = DateTimeOffset.UtcNow.Year;
 

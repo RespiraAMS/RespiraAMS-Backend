@@ -24,7 +24,7 @@ namespace Respira.Patient.Application.Test.Features.Patients.UpdatePatient
         {
             // Create handler dependencies
             _options = new DbContextOptionsBuilder<PatientDbContext>().UseNpgsql(fixture.ConnectionString).Options;
-            _context = new PatientDbContext(_options);
+            _context = new PatientDbContext(_options, TestEncryption.Service);
             var logger = new Mock<ILogger<UpdatePatientHandler>>().Object;
 
             // Initialize handler
@@ -64,7 +64,7 @@ namespace Respira.Patient.Application.Test.Features.Patients.UpdatePatient
             Assert.Equal(ApplicationStatus.Updated, result.StatusCode);
 
             // Verify through a fresh context so the change tracker cannot mask a failed commit
-            await using var freshContext = new PatientDbContext(_options);
+            await using var freshContext = new PatientDbContext(_options, TestEncryption.Service);
             var saved = await freshContext.Patients.SingleAsync(
                 x => x.Id == seeded.Id, TestContext.Current.CancellationToken);
 
@@ -108,7 +108,7 @@ namespace Respira.Patient.Application.Test.Features.Patients.UpdatePatient
             var result = await _handler.HandleAsync(command, TestContext.Current.CancellationToken);
             Assert.True(result.IsSuccess());
 
-            await using var freshContext = new PatientDbContext(_options);
+            await using var freshContext = new PatientDbContext(_options, TestEncryption.Service);
             var saved = await freshContext.Patients.SingleAsync(
                 x => x.Id == seeded.Id, TestContext.Current.CancellationToken);
 
@@ -140,7 +140,7 @@ namespace Respira.Patient.Application.Test.Features.Patients.UpdatePatient
             Assert.Equal(ApplicationStatus.Updated, result.StatusCode);
 
             // The clinical branch was taken, so the age rule accepted the boundary
-            await using var freshContext = new PatientDbContext(_options);
+            await using var freshContext = new PatientDbContext(_options, TestEncryption.Service);
             var saved = await freshContext.Patients.SingleAsync(
                 x => x.Id == seeded.Id, TestContext.Current.CancellationToken);
             Assert.Equal(command.Gender, saved.Gender);
@@ -164,7 +164,7 @@ namespace Respira.Patient.Application.Test.Features.Patients.UpdatePatient
             Assert.True(result.IsSuccess());
             Assert.Equal(ApplicationStatus.Updated, result.StatusCode);
 
-            await using var freshContext = new PatientDbContext(_options);
+            await using var freshContext = new PatientDbContext(_options, TestEncryption.Service);
             var saved = await freshContext.Patients.SingleAsync(
                 x => x.Id == seeded.Id, TestContext.Current.CancellationToken);
 
@@ -195,7 +195,7 @@ namespace Respira.Patient.Application.Test.Features.Patients.UpdatePatient
             Assert.True(result.IsSuccess());
             Assert.Equal(ApplicationStatus.Updated, result.StatusCode);
 
-            await using var freshContext = new PatientDbContext(_options);
+            await using var freshContext = new PatientDbContext(_options, TestEncryption.Service);
             var saved = await freshContext.Patients.SingleAsync(
                 x => x.Id == seeded.Id, TestContext.Current.CancellationToken);
 
@@ -224,7 +224,7 @@ namespace Respira.Patient.Application.Test.Features.Patients.UpdatePatient
             Assert.Null(result.Error);
             Assert.Equal(ApplicationStatus.Updated, result.StatusCode);
 
-            await using var freshContext = new PatientDbContext(_options);
+            await using var freshContext = new PatientDbContext(_options, TestEncryption.Service);
             var saved = await freshContext.Patients.SingleAsync(
                 x => x.Id == seeded.Id, TestContext.Current.CancellationToken);
             Assert.Equal(seeded.MedicalRecordCode, saved.MedicalRecordCode);
@@ -246,7 +246,7 @@ namespace Respira.Patient.Application.Test.Features.Patients.UpdatePatient
             Assert.Equal(ApplicationStatus.BadRequest, result.StatusCode);
 
             // Nothing may be created when the target does not exist
-            await using var freshContext = new PatientDbContext(_options);
+            await using var freshContext = new PatientDbContext(_options, TestEncryption.Service);
             Assert.Equal(0, await freshContext.Patients.IgnoreQueryFilters()
                 .CountAsync(TestContext.Current.CancellationToken));
         }
@@ -264,7 +264,7 @@ namespace Respira.Patient.Application.Test.Features.Patients.UpdatePatient
             Assert.NotNull(result.Error);
             Assert.Equal(ApplicationStatus.BadRequest, result.StatusCode);
 
-            await using var freshContext = new PatientDbContext(_options);
+            await using var freshContext = new PatientDbContext(_options, TestEncryption.Service);
             var rows = await freshContext.Patients.IgnoreQueryFilters()
                 .ToListAsync(TestContext.Current.CancellationToken);
             var row = Assert.Single(rows);
@@ -292,7 +292,7 @@ namespace Respira.Patient.Application.Test.Features.Patients.UpdatePatient
             Assert.Equal(ApplicationStatus.BadRequest, result.StatusCode);
 
             // Neither patient may change: the conflict is detected before any write
-            await using var freshContext = new PatientDbContext(_options);
+            await using var freshContext = new PatientDbContext(_options, TestEncryption.Service);
             var rows = await freshContext.Patients.IgnoreQueryFilters()
                 .OrderBy(x => x.MedicalRecordCode)
                 .ToListAsync(TestContext.Current.CancellationToken);
@@ -330,7 +330,7 @@ namespace Respira.Patient.Application.Test.Features.Patients.UpdatePatient
             /*
              * Patient should stay the same, no field should be updated 
              */
-            await using var freshContext = new PatientDbContext(_options);
+            await using var freshContext = new PatientDbContext(_options, TestEncryption.Service);
             var saved = await freshContext.Patients.SingleAsync(
                 x => x.Id == seeded.Id, TestContext.Current.CancellationToken);
             Assert.Equal(seeded.FirstName, saved.FirstName);
@@ -357,7 +357,7 @@ namespace Respira.Patient.Application.Test.Features.Patients.UpdatePatient
             // Committed through a separate context so the handler's change tracker
             // never sees the row: the returned entity stays a pristine snapshot of
             // the seeded values for later assertions
-            await using var context = new PatientDbContext(_options);
+            await using var context = new PatientDbContext(_options, TestEncryption.Service);
             var patient = new Domain.Entities.Patient
             {
                 FirstName = "Quân",

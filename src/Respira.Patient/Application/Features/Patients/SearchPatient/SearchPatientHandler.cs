@@ -27,9 +27,7 @@ namespace Respira.Patient.Application.Features.Patients.SearchPatient
 
             var patients = await context.Patients
                 .Where(x =>
-                    EF.Functions.ToTsVector(FullTextSearchUtil.ConfigurationName, x.FirstName).SetWeight(NpgsqlTsVector.Lexeme.Weight.A)
-                    .Concat(EF.Functions.ToTsVector(FullTextSearchUtil.ConfigurationName, x.LastName).SetWeight(NpgsqlTsVector.Lexeme.Weight.B))
-                    .Concat(EF.Functions.ToTsVector(FullTextSearchUtil.ConfigurationName, x.MedicalRecordCode).SetWeight(NpgsqlTsVector.Lexeme.Weight.C))
+                    EF.Functions.ToTsVector(FullTextSearchUtil.ConfigurationName, x.MedicalRecordCode).SetWeight(NpgsqlTsVector.Lexeme.Weight.A)
                     .Matches(EF.Functions.ToTsQuery(FullTextSearchUtil.ConfigurationName, tsQuery)))
                 .Select(x => new SearchPatientItem
                 {

@@ -25,7 +25,7 @@ namespace Respira.Patient.Application.Test.Features.Patients.DeleteNextOfKin
         {
             // Create handler dependencies
             _options = new DbContextOptionsBuilder<PatientDbContext>().UseNpgsql(fixture.ConnectionString).Options;
-            _context = new PatientDbContext(_options);
+            _context = new PatientDbContext(_options, TestEncryption.Service);
             var logger = new Mock<ILogger<DeleteNextOfKinHandler>>().Object;
 
             // Initialize handler
@@ -73,7 +73,7 @@ namespace Respira.Patient.Application.Test.Features.Patients.DeleteNextOfKin
             Assert.Equal(ApplicationStatus.Deleted, result.StatusCode);
 
             // Verify through a fresh context so the change tracker cannot mask a failed commit
-            await using var freshContext = new PatientDbContext(_options);
+            await using var freshContext = new PatientDbContext(_options, TestEncryption.Service);
 
             // Soft delete: the row survives, flagged and stamped at deletion time
             var row = await freshContext.NextOfKins.IgnoreQueryFilters()
@@ -129,7 +129,7 @@ namespace Respira.Patient.Application.Test.Features.Patients.DeleteNextOfKin
             Assert.Null(result.Error);
             Assert.Equal(ApplicationStatus.Deleted, result.StatusCode);
 
-            await using var freshContext = new PatientDbContext(_options);
+            await using var freshContext = new PatientDbContext(_options, TestEncryption.Service);
 
             // The sibling keeps its contact data and its live status
             var siblingRow = await freshContext.NextOfKins
@@ -167,7 +167,7 @@ namespace Respira.Patient.Application.Test.Features.Patients.DeleteNextOfKin
             Assert.Equal(ApplicationStatus.BadRequest, result.StatusCode);
 
             // Nothing may exist after deleting something that never did
-            await using var freshContext = new PatientDbContext(_options);
+            await using var freshContext = new PatientDbContext(_options, TestEncryption.Service);
             Assert.Equal(0, await freshContext.NextOfKins.IgnoreQueryFilters()
                 .CountAsync(TestContext.Current.CancellationToken));
         }
@@ -187,7 +187,7 @@ namespace Respira.Patient.Application.Test.Features.Patients.DeleteNextOfKin
             Assert.NotNull(result.Error);
             Assert.Equal(ApplicationStatus.BadRequest, result.StatusCode);
 
-            await using var freshContext = new PatientDbContext(_options);
+            await using var freshContext = new PatientDbContext(_options, TestEncryption.Service);
             var row = await freshContext.NextOfKins.IgnoreQueryFilters()
                 .SingleAsync(x => x.Id == kin.Id, TestContext.Current.CancellationToken);
             Assert.True(row.IsDeleted);
@@ -205,7 +205,7 @@ namespace Respira.Patient.Application.Test.Features.Patients.DeleteNextOfKin
             // Committed through a separate context so the handler's change tracker
             // never sees the row: the returned entity stays a pristine snapshot of
             // the seeded values for later assertions
-            await using var context = new PatientDbContext(_options);
+            await using var context = new PatientDbContext(_options, TestEncryption.Service);
             var patient = new Domain.Entities.Patient
             {
                 FirstName = "Quân",
@@ -237,7 +237,7 @@ namespace Respira.Patient.Application.Test.Features.Patients.DeleteNextOfKin
             // Committed through a separate context, like the patient seed; the
             // whole-second CreatedAt makes the exact round-trip through the
             // database deterministic
-            await using var context = new PatientDbContext(_options);
+            await using var context = new PatientDbContext(_options, TestEncryption.Service);
             var kin = new Domain.Entities.NextOfKin
             {
                 PatientId = patientId,

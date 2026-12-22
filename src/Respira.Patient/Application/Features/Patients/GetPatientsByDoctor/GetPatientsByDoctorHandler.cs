@@ -68,7 +68,7 @@ public sealed class GetPatientsByDoctorHandler(IDbContext context)
             Admission = patient.Admission,
             Discharge = patient.Discharge,
             TreatmentOutcome = patient.TreatmentOutcome.ToString(),
-                NextOfKins = patient
+            NextOfKins = patient
                     .NextOfKins.Select(nextOfKin => new NextOfKinAnalysisItem(
                         nextOfKin.Id,
                         nextOfKin.FullName,
@@ -76,7 +76,7 @@ public sealed class GetPatientsByDoctorHandler(IDbContext context)
                         nextOfKin.Relationship
                     ))
                     .ToList(),
-                TreatmentPlans = patient
+            TreatmentPlans = patient
                     .TreatmentPlans.Select(plan => new TreatmentPlanAnalysisItem(
                         plan.Id,
                         plan.DoctorId,
@@ -93,7 +93,7 @@ public sealed class GetPatientsByDoctorHandler(IDbContext context)
                             .ToList()
                     ))
                     .ToList(),
-            })
+        })
             .ToList();
 
         return Result<PatientsByDoctorResult>.Success(

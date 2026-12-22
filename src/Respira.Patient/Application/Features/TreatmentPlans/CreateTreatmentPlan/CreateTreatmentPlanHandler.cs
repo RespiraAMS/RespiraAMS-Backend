@@ -47,14 +47,14 @@ namespace Respira.Patient.Application.Features.TreatmentPlans.CreateTreatmentPla
                     ApplicationStatus.BusinessRuleViolation,
                     "Patient treatment already end, cannot create treatment plan anymore"));
             }
-            
+
             // Business rule: can only create a new plan if other plans are all closed
             if (await context.TreatmentPlans.AnyAsync(x => x.PatientId == command.PatientId && x.Status == TreatmentPlanStatus.InProgress, cancellationToken))
             {
                 logger.LogDebug("Cannot create a treatment plan: there are still unclosed plan");
                 return Result<CreateTreatmentPlanResult>.Failure(new ApplicationError(
                     ApplicationStatus.BusinessRuleViolation,
-                    "Cannot create a treatment plan: there are still unclosed plan"));              
+                    "Cannot create a treatment plan: there are still unclosed plan"));
             }
 
             // Get treatment plan by patient ID and diagnosis ID

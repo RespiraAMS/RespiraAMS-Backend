@@ -24,7 +24,7 @@ namespace Respira.Patient.Application.Test.Features.Patients.DeletePatient
         {
             // Create handler dependencies
             _options = new DbContextOptionsBuilder<PatientDbContext>().UseNpgsql(fixture.ConnectionString).Options;
-            _context = new PatientDbContext(_options);
+            _context = new PatientDbContext(_options, TestEncryption.Service);
             var logger = new Mock<ILogger<DeletePatientHandler>>().Object;
 
             // Initialize handler
@@ -68,7 +68,7 @@ namespace Respira.Patient.Application.Test.Features.Patients.DeletePatient
             Assert.Equal(ApplicationStatus.Deleted, result.StatusCode);
 
             // Verify through a fresh context so the change tracker cannot mask a failed commit
-            await using var freshContext = new PatientDbContext(_options);
+            await using var freshContext = new PatientDbContext(_options, TestEncryption.Service);
 
             // Soft delete: the row survives, flagged and stamped at deletion time
             var row = await freshContext.Patients.IgnoreQueryFilters()
@@ -123,7 +123,7 @@ namespace Respira.Patient.Application.Test.Features.Patients.DeletePatient
             Assert.Null(result.Error);
             Assert.Equal(ApplicationStatus.Deleted, result.StatusCode);
 
-            await using var freshContext = new PatientDbContext(_options);
+            await using var freshContext = new PatientDbContext(_options, TestEncryption.Service);
 
             // The deleted patient (and their next of kin) leave the filtered view
             Assert.False(await freshContext.Patients
@@ -171,7 +171,7 @@ namespace Respira.Patient.Application.Test.Features.Patients.DeletePatient
             Assert.Equal(ApplicationStatus.BadRequest, result.StatusCode);
 
             // Nothing may exist after deleting something that never did
-            await using var freshContext = new PatientDbContext(_options);
+            await using var freshContext = new PatientDbContext(_options, TestEncryption.Service);
             Assert.Equal(0, await freshContext.Patients.IgnoreQueryFilters()
                 .CountAsync(TestContext.Current.CancellationToken));
         }
@@ -189,7 +189,7 @@ namespace Respira.Patient.Application.Test.Features.Patients.DeletePatient
             Assert.NotNull(result.Error);
             Assert.Equal(ApplicationStatus.BadRequest, result.StatusCode);
 
-            await using var freshContext = new PatientDbContext(_options);
+            await using var freshContext = new PatientDbContext(_options, TestEncryption.Service);
             var row = await freshContext.Patients.IgnoreQueryFilters()
                 .SingleAsync(x => x.Id == seeded.Id, TestContext.Current.CancellationToken);
             Assert.True(row.IsDeleted);
@@ -215,7 +215,7 @@ namespace Respira.Patient.Application.Test.Features.Patients.DeletePatient
             Assert.NotNull(result.Error);
             Assert.Equal(ApplicationStatus.BadRequest, result.StatusCode);
 
-            await using var freshContext = new PatientDbContext(_options);
+            await using var freshContext = new PatientDbContext(_options, TestEncryption.Service);
             var row = await freshContext.Patients.IgnoreQueryFilters()
                 .SingleAsync(x => x.Id == seeded.Id, TestContext.Current.CancellationToken);
             Assert.False(row.IsDeleted);
@@ -238,7 +238,7 @@ namespace Respira.Patient.Application.Test.Features.Patients.DeletePatient
             // Committed through a separate context so the handler's change tracker
             // never sees the row: the returned entity stays a pristine snapshot of
             // the seeded values for later assertions
-            await using var context = new PatientDbContext(_options);
+            await using var context = new PatientDbContext(_options, TestEncryption.Service);
             var patient = new Domain.Entities.Patient
             {
                 FirstName = "Quân",
@@ -283,7 +283,7 @@ namespace Respira.Patient.Application.Test.Features.Patients.DeletePatient
             string relationship)
         {
             // Committed through a separate context, like the patient seed
-            await using var context = new PatientDbContext(_options);
+            await using var context = new PatientDbContext(_options, TestEncryption.Service);
             await context.NextOfKins.AddAsync(new Domain.Entities.NextOfKin
             {
                 PatientId = patientId,

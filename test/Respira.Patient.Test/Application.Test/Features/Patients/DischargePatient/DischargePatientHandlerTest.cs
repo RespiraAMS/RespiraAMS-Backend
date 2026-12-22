@@ -25,7 +25,7 @@ namespace Respira.Patient.Application.Test.Features.Patients.DischargePatient
         {
             // Create handler dependencies
             _options = new DbContextOptionsBuilder<PatientDbContext>().UseNpgsql(fixture.ConnectionString).Options;
-            _context = new PatientDbContext(_options);
+            _context = new PatientDbContext(_options, TestEncryption.Service);
             var logger = new Mock<ILogger<DischargePatientHandler>>().Object;
 
             // Initialize handler
@@ -73,7 +73,7 @@ namespace Respira.Patient.Application.Test.Features.Patients.DischargePatient
             Assert.Equal(ApplicationStatus.Updated, result.StatusCode);
 
             // Verify through a fresh context so the change tracker cannot mask a failed commit
-            await using var freshContext = new PatientDbContext(_options);
+            await using var freshContext = new PatientDbContext(_options, TestEncryption.Service);
             var saved = await freshContext.Patients.SingleAsync(
                 x => x.Id == seeded.Id, TestContext.Current.CancellationToken);
 
@@ -126,7 +126,7 @@ namespace Respira.Patient.Application.Test.Features.Patients.DischargePatient
             Assert.Equal(ApplicationStatus.BadRequest, result.StatusCode);
 
             // Nothing may exist after discharging something that never did
-            await using var freshContext = new PatientDbContext(_options);
+            await using var freshContext = new PatientDbContext(_options, TestEncryption.Service);
             Assert.Equal(0, await freshContext.Patients.IgnoreQueryFilters()
                 .CountAsync(TestContext.Current.CancellationToken));
         }
@@ -148,7 +148,7 @@ namespace Respira.Patient.Application.Test.Features.Patients.DischargePatient
             Assert.NotNull(result.Error);
             Assert.Equal(ApplicationStatus.BadRequest, result.StatusCode);
 
-            await using var freshContext = new PatientDbContext(_options);
+            await using var freshContext = new PatientDbContext(_options, TestEncryption.Service);
             var row = await freshContext.Patients.IgnoreQueryFilters()
                 .SingleAsync(x => x.Id == seeded.Id, TestContext.Current.CancellationToken);
             Assert.True(row.IsDeleted);
@@ -178,7 +178,7 @@ namespace Respira.Patient.Application.Test.Features.Patients.DischargePatient
             Assert.NotNull(result.Error);
             Assert.Equal(ApplicationStatus.BadRequest, result.StatusCode);
 
-            await using var freshContext = new PatientDbContext(_options);
+            await using var freshContext = new PatientDbContext(_options, TestEncryption.Service);
             var saved = await freshContext.Patients.SingleAsync(
                 x => x.Id == seeded.Id, TestContext.Current.CancellationToken);
             Assert.Null(saved.Discharge);
@@ -214,7 +214,7 @@ namespace Respira.Patient.Application.Test.Features.Patients.DischargePatient
 
             // The original discharge must survive: no new stamp, no outcome overwrite,
             // no audit update
-            await using var freshContext = new PatientDbContext(_options);
+            await using var freshContext = new PatientDbContext(_options, TestEncryption.Service);
             var saved = await freshContext.Patients.SingleAsync(
                 x => x.Id == seeded.Id, TestContext.Current.CancellationToken);
             Assert.Equal(SeedDischarge, saved.Discharge);
@@ -234,7 +234,7 @@ namespace Respira.Patient.Application.Test.Features.Patients.DischargePatient
             // Committed through a separate context so the handler's change tracker
             // never sees the row: the returned entity stays a pristine snapshot of
             // the seeded values for later assertions
-            await using var context = new PatientDbContext(_options);
+            await using var context = new PatientDbContext(_options, TestEncryption.Service);
             var patient = new Domain.Entities.Patient
             {
                 FirstName = "Quân",

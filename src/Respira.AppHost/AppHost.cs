@@ -43,7 +43,8 @@ var patientService = builder
     .WithReference(cache)
     .WaitFor(cache)
     .WithReference(rabbitmq)
-    .WaitFor(rabbitmq);
+    .WaitFor(rabbitmq)
+    .WithSharedConfiguration(shared, "EncryptionConfig");
 
 // Analysis reports persist immutable summaries and query closed treatment plans from Patient.
 var analysisDb = postgres.AddDatabase("analysisdb");

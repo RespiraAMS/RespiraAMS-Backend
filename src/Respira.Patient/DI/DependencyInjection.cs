@@ -3,15 +3,18 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 using Respira.Patient.Application;
 using Respira.Patient.Application.Contracts.Data;
 using Respira.Patient.Application.Contracts.Mappers;
+using Respira.Patient.Application.Contracts.Security;
 using Respira.Patient.Application.Features.Patients.AddNextOfKin;
 using Respira.Patient.Application.Features.Patients.CreatePatient;
 using Respira.Patient.Application.Features.Patients.UpdateNextOfKin;
 using Respira.Patient.Domain.Entities;
 using Respira.Patient.Infrastructure.Data;
 using Respira.Patient.Infrastructure.Mappers;
+using Respira.Patient.Infrastructure.Security;
 
 namespace Respira.Patient.DI
 {
@@ -47,6 +50,15 @@ namespace Respira.Patient.DI
         {
             builder.AddNpgsqlDbContext<PatientDbContext>("patientDb");
             builder.Services.AddScoped<IDbContext, PatientDbContext>();
+            builder.Services.Configure<EncryptionOptions>(builder.Configuration.GetSection(EncryptionOptions.SectionName));
+
+
+            builder.Services.AddSingleton<IEncryptionService>(
+                sp =>
+                {
+                    var options = sp.GetRequiredService<IOptions<EncryptionOptions>>();
+                    return new AesGcmEncryptionService(activeKeyId: options.Value.ActiveKeyId, options);
+                });
         }
 
         public static void ApplyMigrations(this IHost host, bool isDevEnv)

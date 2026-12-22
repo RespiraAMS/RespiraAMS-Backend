@@ -24,7 +24,7 @@ namespace Respira.Patient.Application.Test.Features.Patients.AddNextOfKin
         {
             // Create handler dependencies
             _options = new DbContextOptionsBuilder<PatientDbContext>().UseNpgsql(fixture.ConnectionString).Options;
-            _context = new PatientDbContext(_options);
+            _context = new PatientDbContext(_options, TestEncryption.Service);
             var mapper = new AddNextOfKinMapper();
             var logger = new Mock<ILogger<AddNextOfKinHandler>>().Object;
 
@@ -64,7 +64,7 @@ namespace Respira.Patient.Application.Test.Features.Patients.AddNextOfKin
             // Committed through a separate context so the handler's change tracker
             // never sees the rows: the returned entities stay pristine snapshots of
             // the seeded values for later assertions
-            await using var context = new PatientDbContext(_options);
+            await using var context = new PatientDbContext(_options, TestEncryption.Service);
 
             var main = new Domain.Entities.Patient
             {
@@ -157,7 +157,7 @@ namespace Respira.Patient.Application.Test.Features.Patients.AddNextOfKin
             // The new kin is persisted with every value of the command - the name
             // goes through the entity normalizer, phone and relationship verbatim -
             // and joins the patient's existing next of kin (2 in total)
-            await using var verify = new PatientDbContext(_options);
+            await using var verify = new PatientDbContext(_options, TestEncryption.Service);
             var newId = result.Data.Id;
             var saved = await verify.NextOfKins.SingleAsync(
                 x => x.Id == newId, TestContext.Current.CancellationToken);
@@ -195,7 +195,7 @@ namespace Respira.Patient.Application.Test.Features.Patients.AddNextOfKin
             Assert.NotNull(result.Data);
             Assert.NotEqual(Guid.Empty, result.Data.Id);
 
-            await using var verify = new PatientDbContext(_options);
+            await using var verify = new PatientDbContext(_options, TestEncryption.Service);
             var newId = result.Data.Id;
             var saved = await verify.NextOfKins.SingleAsync(
                 x => x.Id == newId, TestContext.Current.CancellationToken);
@@ -239,7 +239,7 @@ namespace Respira.Patient.Application.Test.Features.Patients.AddNextOfKin
             Assert.Equal(ApplicationStatus.Created, second.StatusCode);
             Assert.NotNull(second.Data);
 
-            await using var verify = new PatientDbContext(_options);
+            await using var verify = new PatientDbContext(_options, TestEncryption.Service);
             Assert.Equal(3, await verify.NextOfKins.CountAsync(
                 x => x.PatientId == main.Id, TestContext.Current.CancellationToken));
         }
@@ -268,7 +268,7 @@ namespace Respira.Patient.Application.Test.Features.Patients.AddNextOfKin
             Assert.Equal(ApplicationStatus.Created, result.StatusCode);
             Assert.NotNull(result.Data);
 
-            await using var verify = new PatientDbContext(_options);
+            await using var verify = new PatientDbContext(_options, TestEncryption.Service);
             var newId = result.Data.Id;
             var saved = await verify.NextOfKins.SingleAsync(
                 x => x.Id == newId, TestContext.Current.CancellationToken);
@@ -299,7 +299,7 @@ namespace Respira.Patient.Application.Test.Features.Patients.AddNextOfKin
             Assert.Equal(ApplicationStatus.BadRequest, result.StatusCode);
 
             // Nothing is written when the patient does not exist
-            await using var verify = new PatientDbContext(_options);
+            await using var verify = new PatientDbContext(_options, TestEncryption.Service);
             Assert.Equal(0, await verify.NextOfKins.CountAsync(
                 TestContext.Current.CancellationToken));
         }
@@ -323,7 +323,7 @@ namespace Respira.Patient.Application.Test.Features.Patients.AddNextOfKin
             Assert.NotNull(result.Error);
             Assert.Equal(ApplicationStatus.BadRequest, result.StatusCode);
 
-            await using var verify = new PatientDbContext(_options);
+            await using var verify = new PatientDbContext(_options, TestEncryption.Service);
             Assert.Equal(0, await verify.NextOfKins.CountAsync(
                 x => x.PatientId == removed.Id, TestContext.Current.CancellationToken));
         }
@@ -350,7 +350,7 @@ namespace Respira.Patient.Application.Test.Features.Patients.AddNextOfKin
             Assert.NotNull(result.Error);
             Assert.Equal(ApplicationStatus.BadRequest, result.StatusCode);
 
-            await using var verify = new PatientDbContext(_options);
+            await using var verify = new PatientDbContext(_options, TestEncryption.Service);
             Assert.Equal(1, await verify.NextOfKins.CountAsync(
                 x => x.PatientId == main.Id, TestContext.Current.CancellationToken));
         }

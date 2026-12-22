@@ -24,7 +24,7 @@ namespace Respira.Patient.Application.Test.Features.Patients.UpdateNextOfKin
         {
             // Create handler dependencies
             _options = new DbContextOptionsBuilder<PatientDbContext>().UseNpgsql(fixture.ConnectionString).Options;
-            _context = new PatientDbContext(_options);
+            _context = new PatientDbContext(_options, TestEncryption.Service);
             var mapper = new UpdateNextOfKinMapper();
             var logger = new Mock<ILogger<UpdateNextOfKinHandler>>().Object;
 
@@ -67,7 +67,7 @@ namespace Respira.Patient.Application.Test.Features.Patients.UpdateNextOfKin
             // Committed through a separate context so the handler's change tracker
             // never sees the rows: the returned entities stay pristine snapshots of
             // the seeded values for later assertions
-            await using var context = new PatientDbContext(_options);
+            await using var context = new PatientDbContext(_options, TestEncryption.Service);
 
             var main = new Domain.Entities.Patient
             {
@@ -169,7 +169,7 @@ namespace Respira.Patient.Application.Test.Features.Patients.UpdateNextOfKin
 
             // The kin carries every new value - the name through the entity
             // normalizer - and gets its UpdatedAt re-stamped by the mapper
-            await using var verify = new PatientDbContext(_options);
+            await using var verify = new PatientDbContext(_options, TestEncryption.Service);
             var saved = await verify.NextOfKins.SingleAsync(
                 x => x.Id == kinA.Id, TestContext.Current.CancellationToken);
             Assert.Equal("Trần Đức Minh", saved.FullName);
@@ -214,7 +214,7 @@ namespace Respira.Patient.Application.Test.Features.Patients.UpdateNextOfKin
             Assert.Null(result.Error);
             Assert.Equal(ApplicationStatus.Updated, result.StatusCode);
 
-            await using var verify = new PatientDbContext(_options);
+            await using var verify = new PatientDbContext(_options, TestEncryption.Service);
             var saved = await verify.NextOfKins.SingleAsync(
                 x => x.Id == kinA.Id, TestContext.Current.CancellationToken);
             Assert.Equal("Nguyễn Thị Mai Anh", saved.FullName);
@@ -245,7 +245,7 @@ namespace Respira.Patient.Application.Test.Features.Patients.UpdateNextOfKin
             Assert.Null(result.Error);
             Assert.Equal(ApplicationStatus.Updated, result.StatusCode);
 
-            await using var verify = new PatientDbContext(_options);
+            await using var verify = new PatientDbContext(_options, TestEncryption.Service);
             var saved = await verify.NextOfKins.SingleAsync(
                 x => x.Id == kinA.Id, TestContext.Current.CancellationToken);
             Assert.Equal("Phạm Ngọc Lan", saved.FullName);
@@ -275,7 +275,7 @@ namespace Respira.Patient.Application.Test.Features.Patients.UpdateNextOfKin
             Assert.Equal(ApplicationStatus.BadRequest, result.StatusCode);
 
             // The visible kin set stays exactly as seeded
-            await using var verify = new PatientDbContext(_options);
+            await using var verify = new PatientDbContext(_options, TestEncryption.Service);
             Assert.Equal(3, await verify.NextOfKins.CountAsync(
                 TestContext.Current.CancellationToken));
         }
@@ -299,7 +299,7 @@ namespace Respira.Patient.Application.Test.Features.Patients.UpdateNextOfKin
             Assert.NotNull(result.Error);
             Assert.Equal(ApplicationStatus.BadRequest, result.StatusCode);
 
-            await using var verify = new PatientDbContext(_options);
+            await using var verify = new PatientDbContext(_options, TestEncryption.Service);
             var hidden = await verify.NextOfKins.IgnoreQueryFilters().SingleAsync(
                 x => x.Id == removedKin.Id, TestContext.Current.CancellationToken);
             Assert.Equal("Đỗ Thanh Tùng", hidden.FullName);
@@ -331,7 +331,7 @@ namespace Respira.Patient.Application.Test.Features.Patients.UpdateNextOfKin
 
             // Nothing was written: the mapper never ran, so the stored values are
             // still the seeded ones
-            await using var verify = new PatientDbContext(_options);
+            await using var verify = new PatientDbContext(_options, TestEncryption.Service);
             var saved = await verify.NextOfKins.SingleAsync(
                 x => x.Id == kinA.Id, TestContext.Current.CancellationToken);
             Assert.Equal("Nguyễn Thị Mai Anh", saved.FullName);

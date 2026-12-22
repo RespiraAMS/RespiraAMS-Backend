@@ -21,7 +21,7 @@ namespace Respira.Patient.Application.Test.Features.Patients.GetPatientById
         {
             // Create handler dependencies
             _options = new DbContextOptionsBuilder<PatientDbContext>().UseNpgsql(fixture.ConnectionString).Options;
-            _context = new PatientDbContext(_options);
+            _context = new PatientDbContext(_options, TestEncryption.Service);
 
             // Initialize handler
             _handler = new(_context);
@@ -173,7 +173,7 @@ namespace Respira.Patient.Application.Test.Features.Patients.GetPatientById
             // Committed through a separate context so the handler's change tracker
             // never sees the rows: the returned entities stay pristine snapshots of
             // the seeded values for later assertions
-            await using var context = new PatientDbContext(_options);
+            await using var context = new PatientDbContext(_options, TestEncryption.Service);
             var patient = new Domain.Entities.Patient
             {
                 FirstName = "Quân",
@@ -227,7 +227,7 @@ namespace Respira.Patient.Application.Test.Features.Patients.GetPatientById
 
         private async Task<Domain.Entities.Patient> SeedPlainPatientAsync(bool softDeleted = false)
         {
-            await using var context = new PatientDbContext(_options);
+            await using var context = new PatientDbContext(_options, TestEncryption.Service);
             var patient = new Domain.Entities.Patient
             {
                 FirstName = "Mỹ Linh",
