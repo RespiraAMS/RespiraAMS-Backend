@@ -280,9 +280,9 @@ namespace Respira.Clinical.Domain.Test.Services
         }
 
         // Build the minimum diagnosis required by the treatment recommendation
-        private static Diagnosis DiagnosisFor(Severity severity, TreatmentSite treatmentSite, params Pathogen[] heavySuspected)
+        private static DiagnosisAssessment DiagnosisFor(Severity severity, TreatmentSite treatmentSite, params Pathogen[] heavySuspected)
         {
-            return new Diagnosis
+            return new DiagnosisAssessment
             {
                 Severity = severity,
                 TreatmentSite = treatmentSite,

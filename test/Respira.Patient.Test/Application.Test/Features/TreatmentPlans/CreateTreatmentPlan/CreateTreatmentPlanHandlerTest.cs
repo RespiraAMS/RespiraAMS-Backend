@@ -170,7 +170,6 @@ namespace Respira.Patient.Application.Test.Features.TreatmentPlans.CreateTreatme
             AdherenceState adherenceState = AdherenceState.Adhere,
             string? reasonForMedicineChoice = null,
             Guid? doctorId = null,
-            string? diagnosis = null,
             List<Antibiotic>? medicines = null,
             DateTimeOffset? createdAt = null,
             DateTimeOffset? updatedAt = null,
@@ -181,7 +180,6 @@ namespace Respira.Patient.Application.Test.Features.TreatmentPlans.CreateTreatme
                 PatientId = patientId,
                 DoctorId = doctorId ?? Guid.CreateVersion7(),
                 DiagnosisId = diagnosisId,
-                Diagnosis = diagnosis ?? DiagnosisJson(diagnosisId),
                 Medicines = medicines ??
                 [
                     new Antibiotic(Guid.CreateVersion7(), "Ceftriaxone", "Watch"),
@@ -207,19 +205,6 @@ namespace Respira.Patient.Application.Test.Features.TreatmentPlans.CreateTreatme
         #endregion
 
         #region Command helpers
-
-        private static string DiagnosisJson(Guid diagnosisId)
-        {
-            return $$"""
-                {
-                  "diagnosisId": "{{diagnosisId}}",
-                  "severity": "Severe",
-                  "treatmentSite": "Inpatient",
-                  "egfr": 48.5,
-                  "isPatientPregnantOrInLactationPhase": false
-                }
-                """;
-        }
 
         private static List<Antibiotic> TwoMedicineCombination()
         {
@@ -250,7 +235,6 @@ namespace Respira.Patient.Application.Test.Features.TreatmentPlans.CreateTreatme
             Guid doctorId,
             bool isAdhere = true,
             string? reasonForMedicineChoice = null,
-            string? diagnosis = null,
             List<Antibiotic>? medicines = null)
         {
             return new CreateTreatmentPlanCommand
@@ -258,7 +242,6 @@ namespace Respira.Patient.Application.Test.Features.TreatmentPlans.CreateTreatme
                 DoctorId = doctorId,
                 PatientId = patientId,
                 DiagnosisId = diagnosisId,
-                Diagnosis = diagnosis ?? DiagnosisJson(diagnosisId),
                 Medicines = medicines ?? TwoMedicineCombination(),
                 ReasonForMedicineChoice = reasonForMedicineChoice,
                 IsAdhere = isAdhere,
@@ -335,7 +318,6 @@ namespace Respira.Patient.Application.Test.Features.TreatmentPlans.CreateTreatme
             Assert.Equal(command.DoctorId, saved.DoctorId);
             Assert.Equal(command.PatientId, saved.PatientId);
             Assert.Equal(command.DiagnosisId, saved.DiagnosisId);
-            Assert.Equal(command.Diagnosis, saved.Diagnosis);
             Assert.Equal(command.Medicines, saved.Medicines);
             Assert.Null(saved.ReasonForMedicineChoice);
             Assert.Equal(AdherenceState.Adhere, saved.AdherenceState);
@@ -381,46 +363,6 @@ namespace Respira.Patient.Application.Test.Features.TreatmentPlans.CreateTreatme
             Assert.Equal(1, await CountPlansAsync(patients.Main.Id));
         }
 
-        [Fact]
-        public async Task CreateTreatmentPlan_RawDiagnosis_ForwardedVerbatim()
-        {
-            // The diagnosis snapshot is produced by the clinical service and must be
-            // persisted exactly as received, never re-serialized
-            var patients = await SeedPatientsAsync();
-            var diagnosisId = Guid.CreateVersion7();
-            var rawDiagnosis = $$"""
-                {
-                  "diagnosisId": "{{diagnosisId}}",
-                  "severity": "Severe",
-                  "treatmentSite": "IntensiveCareUnit",
-                  "egfr": 32.7,
-                  "isPatientPregnantOrInLactationPhase": false,
-                  "protocols": [
-                    {
-                      "id": "{{Guid.CreateVersion7()}}",
-                      "medicines": [
-                        [
-                          { "id": "{{Guid.CreateVersion7()}}", "name": "Meropenem", "classification": "Reserve" }
-                        ]
-                      ]
-                    }
-                  ]
-                }
-                """;
-            var command = CreateCommand(
-                patients.Main.Id,
-                diagnosisId,
-                Guid.CreateVersion7(),
-                diagnosis: rawDiagnosis);
-
-            var result = await _handler.HandleAsync(
-                command, TestContext.Current.CancellationToken);
-
-            AssertSuccess(result);
-            var saved = await LoadPlanAsync(result.Data!.Id);
-            Assert.Equal(rawDiagnosis, saved.Diagnosis);
-        }
-        
         [Fact]
         public async Task CreateTreatmentPlan_SamePatientDifferentDiagnosis_CreatesSecondPlan()
         {
@@ -624,7 +566,6 @@ namespace Respira.Patient.Application.Test.Features.TreatmentPlans.CreateTreatme
 
             var unchanged = await LoadPlanAsync(seeded.Id);
             Assert.Equal(seeded.DoctorId, unchanged.DoctorId);
-            Assert.Equal(seeded.Diagnosis, unchanged.Diagnosis);
             Assert.Equal(seeded.Medicines, unchanged.Medicines);
             Assert.Equal(seeded.ReasonForMedicineChoice, unchanged.ReasonForMedicineChoice);
             Assert.Equal(AdherenceState.NotAdhereInvalid, unchanged.AdherenceState);

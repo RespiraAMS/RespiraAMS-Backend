@@ -98,25 +98,6 @@ namespace Respira.Patient.Application.Test.Features.TreatmentPlans.CreateTreatme
             Assert.Equal(propertyName, result.Errors[0].PropertyName);
         }
 
-        // Boundary: null, empty and whitespace-only are the three values NotEmpty
-        // rejects for a required string
-        [Theory]
-        [InlineData(null)]
-        [InlineData("")]
-        [InlineData(" ")]
-        [InlineData("\t")]
-        public async Task UpsertTreatmentPlan_MissingDiagnosis_Fail(string? diagnosis)
-        {
-            var command = CreateCommand();
-            command.Diagnosis = diagnosis!;
-
-            var result = await _validator.ValidateAsync(
-                command, TestContext.Current.CancellationToken);
-
-            _ = Assert.Single(result.Errors);
-            Assert.Equal(nameof(CreateTreatmentPlanCommand.Diagnosis), result.Errors[0].PropertyName);
-        }
-
         // Boundary: 0 medicines is the lower boundary of the medicine list
         [Fact]
         public async Task UpsertTreatmentPlan_EmptyMedicineList_Fail()
@@ -266,7 +247,6 @@ namespace Respira.Patient.Application.Test.Features.TreatmentPlans.CreateTreatme
                 DoctorId = Guid.Empty,
                 PatientId = Guid.Empty,
                 DiagnosisId = Guid.Empty,
-                Diagnosis = "",
                 Medicines =
                 [
                     new Antibiotic(Guid.Empty, "", ""),
@@ -284,8 +264,6 @@ namespace Respira.Patient.Application.Test.Features.TreatmentPlans.CreateTreatme
                 x => x.PropertyName == nameof(CreateTreatmentPlanCommand.PatientId));
             Assert.Contains(result.Errors,
                 x => x.PropertyName == nameof(CreateTreatmentPlanCommand.DiagnosisId));
-            Assert.Contains(result.Errors,
-                x => x.PropertyName == nameof(CreateTreatmentPlanCommand.Diagnosis));
             Assert.Contains(result.Errors, x => x.PropertyName == "Medicines[0].Id");
             Assert.Contains(result.Errors, x => x.PropertyName == "Medicines[0].Name");
             Assert.Contains(result.Errors, x => x.PropertyName == "Medicines[0].Classification");
@@ -299,21 +277,11 @@ namespace Respira.Patient.Application.Test.Features.TreatmentPlans.CreateTreatme
             string? reasonForMedicineChoice = null,
             List<Antibiotic>? medicines = null)
         {
-            var diagnosisId = Guid.CreateVersion7();
             return new CreateTreatmentPlanCommand
             {
                 DoctorId = Guid.CreateVersion7(),
                 PatientId = Guid.CreateVersion7(),
-                DiagnosisId = diagnosisId,
-                Diagnosis = $$"""
-                    {
-                      "diagnosisId": "{{diagnosisId}}",
-                      "severity": "Severe",
-                      "treatmentSite": "Inpatient",
-                      "egfr": 48.5,
-                      "isPatientPregnantOrInLactationPhase": false
-                    }
-                    """,
+                DiagnosisId = Guid.CreateVersion7(),
                 Medicines = medicines ??
                 [
                     new Antibiotic(Guid.CreateVersion7(), "Ceftriaxone", "Watch"),

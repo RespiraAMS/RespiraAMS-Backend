@@ -19,6 +19,7 @@ namespace Respira.Clinical.Application.Contracts.Data
         DbSet<Treatment> Treatments { get; set; }
         DbSet<TreatmentProtocol> TreatmentProtocols { get; set; }
         DbSet<Antibiogram> Antibiograms { get; set; }
+        DbSet<Diagnosis> Diagnoses { get; set; }
 
         /// <summary>
         /// Save all changes to database

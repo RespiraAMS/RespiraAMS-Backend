@@ -8,8 +8,8 @@ namespace Respira.Clinical.Domain.Services
     {
         Result<bool> IsMedicineCombinationValid(ClinicalContext context, IEnumerable<Antibiotic> combination);
         Result ValidateObservations(ClinicalContext context, IEnumerable<ClinicalObservation> observations);
-        Result<Diagnosis> Diagnose(ClinicalContext context, IEnumerable<ClinicalObservation> observations);
+        Result<DiagnosisAssessment> Diagnose(ClinicalContext context, IEnumerable<ClinicalObservation> observations);
         Result<IEnumerable<MicrobialTestResult>> GetMicrobiologicalTestResult(ClinicalContext context, IEnumerable<MicrobialSample> samples);
-        Result<IEnumerable<TreatmentProtocol>> RecommendTreatment(ClinicalContext context, ClinicalPicture clinicalPicture, Diagnosis diagnosis);
+        Result<IEnumerable<TreatmentProtocol>> RecommendTreatment(ClinicalContext context, ClinicalPicture clinicalPicture, DiagnosisAssessment diagnosis);
     }
 }

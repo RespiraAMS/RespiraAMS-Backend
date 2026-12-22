@@ -142,6 +142,19 @@ namespace Respira.Clinical.Application.Test.Features.Diagnosis.Diagnose
         #region Invalid query
 
         [Fact]
+        public async Task Diagnose_EmptyDoctorId_Fail()
+        {
+            // The controller populates DoctorId from the authenticated identity
+            var query = CreateQuery() with { DoctorId = Guid.Empty };
+
+            var result = await _validator.ValidateAsync(
+                query, TestContext.Current.CancellationToken);
+
+            _ = Assert.Single(result.Errors);
+            Assert.Equal("DoctorId", result.Errors[0].PropertyName);
+        }
+
+        [Fact]
         public async Task Diagnose_ObservationWithEmptyVariableId_Fail()
         {
             // Boundary: Guid.Empty is the only UUID value rejected by the rule
@@ -402,6 +415,7 @@ namespace Respira.Clinical.Application.Test.Features.Diagnosis.Diagnose
         {
             var query = new DiagnoseQuery
             {
+                DoctorId = Guid.Empty,
                 Observations = [new ObservationQuery(Guid.Empty, "")],
                 Allergy = new AllergyQuery
                 {
@@ -425,6 +439,7 @@ namespace Respira.Clinical.Application.Test.Features.Diagnosis.Diagnose
             var result = await _validator.ValidateAsync(
                 query, TestContext.Current.CancellationToken);
 
+            Assert.Contains(result.Errors, x => x.PropertyName == "DoctorId");
             Assert.Contains(result.Errors, x => x.PropertyName == "Observations[0].VariableId");
             Assert.Contains(result.Errors, x => x.PropertyName == "Observations[0].Value");
             Assert.Contains(result.Errors, x => x.PropertyName == "Allergy.Type");
@@ -444,6 +459,7 @@ namespace Respira.Clinical.Application.Test.Features.Diagnosis.Diagnose
         {
             return new DiagnoseQuery
             {
+                DoctorId = Guid.CreateVersion7(),
                 Observations = [],
                 Allergy = new AllergyQuery
                 {

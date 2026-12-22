@@ -16,7 +16,7 @@ namespace Respira.Patient.Application.Features.TreatmentPlans.GetTreatmentPlanBy
         public required Guid Id { get; set; }
         public PatientResult Patient { get; set; } = null!;
         public required Guid DoctorId { get; set; }
-        public required string Diagnosis { get; set; }
+        public required Guid DiagnosisId { get; set; }
         public List<Antibiotic> Medicines { get; set; } = [];
         public string? ReasonForMedicineChoice { get; set; }
         public required AdherenceState AdherenceState { get; set; }

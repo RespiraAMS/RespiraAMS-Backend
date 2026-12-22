@@ -75,7 +75,6 @@ namespace Respira.Patient.Application.Features.TreatmentPlans.CreateTreatmentPla
                     DoctorId = command.DoctorId,
                     PatientId = command.PatientId,
                     DiagnosisId = command.DiagnosisId,
-                    Diagnosis = command.Diagnosis,
                     Medicines = command.Medicines,
                     ReasonForMedicineChoice = command.ReasonForMedicineChoice,
                     AdherenceState = command.IsAdhere ? AdherenceState.Adhere : AdherenceState.NotAdhere,
@@ -83,24 +82,6 @@ namespace Respira.Patient.Application.Features.TreatmentPlans.CreateTreatmentPla
                 };
                 await context.TreatmentPlans.AddAsync(plan, cancellationToken);
             }
-            // else
-            // {
-            //     // If found, check if this is a close case 
-            //     if (plan.Status == TreatmentPlanStatus.Closed)
-            //     {
-            //         logger.LogDebug("Cannot update a treatment plan that was closed");
-            //         return Result<CreateTreatmentPlanResult>.Failure(new ApplicationError(
-            //             ApplicationStatus.BadRequest,
-            //             "Cannot update a treatment plan that was closed"));
-            //     }
-            //     plan.DoctorId = command.DoctorId;
-            //     plan.Diagnosis = command.Diagnosis;
-            //     plan.Medicines = command.Medicines;
-            //     plan.ReasonForMedicineChoice = command.ReasonForMedicineChoice;
-            //     plan.AdherenceState = command.IsAdhere ? AdherenceState.Adhere : AdherenceState.NotAdhere;
-            //     plan.Status = TreatmentPlanStatus.InProgress;
-            //     plan.UpdatedAt = DateTimeOffset.UtcNow;
-            // }
 
             await context.SaveChangesAsync(cancellationToken);
             return Result<CreateTreatmentPlanResult>.Success(

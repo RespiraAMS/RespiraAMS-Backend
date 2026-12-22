@@ -10,7 +10,6 @@ namespace Respira.Patient.Domain.Entities
         public Patient Patient { get; set; } = null!;
         public required Guid DoctorId { get; set; }
         public required Guid DiagnosisId { get; set; }
-        public required string Diagnosis { get; set; }
 
         /// <summary>
         /// Store as JSONB, so we use List here instead of ICollection

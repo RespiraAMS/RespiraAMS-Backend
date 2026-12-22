@@ -29,6 +29,7 @@ namespace Respira.Clinical.Infrastructure.Data
         public DbSet<Treatment> Treatments { get; set; }
         public DbSet<TreatmentProtocol> TreatmentProtocols { get; set; }
         public DbSet<Antibiogram> Antibiograms { get; set; }
+        public DbSet<Diagnosis> Diagnoses { get; set; }
 
         public async Task ExecuteInTransactionAsync(Func<Task> action, CancellationToken cancellationToken = default)
         {
@@ -325,6 +326,18 @@ namespace Respira.Clinical.Infrastructure.Data
                 .WithMany()
                 .UsingEntity(t => t.ToTable("antibiogram_antibiotics"));
             modelBuilder.Entity<Antibiogram>().Property(x => x.MicCategory).HasConversion<string>();
+
+            // Config on diagnosis snapshot (create-only, no soft delete)
+            modelBuilder.Entity<Diagnosis>().ToTable("diagnoses");
+            modelBuilder.Entity<Diagnosis>()
+                .Property(x => x.Id)
+                .ValueGeneratedNever();
+            modelBuilder.Entity<Diagnosis>()
+                .Property(x => x.ClinicalPicture)
+                .HasSnapshotConversion();
+            modelBuilder.Entity<Diagnosis>()
+                .Property(x => x.DiagnosisResult)
+                .HasSnapshotConversion();
         }
 
         public override async ValueTask DisposeAsync()

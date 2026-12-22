@@ -1,4 +1,3 @@
-using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using Moq;
@@ -6,16 +5,16 @@ using Respira.Clinical.Application.Contracts.Data;
 using Respira.Clinical.Application.Features.Diagnosis.ConfirmTreatment;
 using Respira.Clinical.Domain.Entities;
 using Respira.Clinical.Domain.Enums;
+using Respira.Clinical.Domain.Models;
 using Respira.Clinical.Infrastructure.Data;
 using Respira.ServiceDefaults.Contracts.Results;
 using Wolverine;
+using DiagnosisEntity = Respira.Clinical.Domain.Entities.Diagnosis;
 
 namespace Respira.Clinical.Application.Test.Features.Diagnosis.ConfirmTreatment
 {
     public class ConfirmTreatmentHandlerTest : IClassFixture<PostgresFixture>, IAsyncLifetime
     {
-        private static readonly JsonSerializerOptions WebOptions = new(JsonSerializerDefaults.Web);
-
         private readonly DbContextOptions<ClinicalDbContext> _options;
         private readonly ConfirmTreatmentHandler _handler;
         private readonly IDbContext _context;
@@ -45,6 +44,8 @@ namespace Respira.Clinical.Application.Test.Features.Diagnosis.ConfirmTreatment
             // Clear leftover data (children first for FK constraints). IgnoreQueryFilters
             // is needed because soft deleted rows are hidden by the query filter but
             // still occupy the table
+            await _context.Diagnoses
+                .ExecuteDeleteAsync(TestContext.Current.CancellationToken);
             await _context.Antibiotics.IgnoreQueryFilters()
                 .ExecuteDeleteAsync(TestContext.Current.CancellationToken);
             // A group can reference its parent, so delete sub-groups before parents
@@ -164,7 +165,7 @@ namespace Respira.Clinical.Application.Test.Features.Diagnosis.ConfirmTreatment
         #region Query and diagnosis helpers
 
         private static ConfirmTreatmentQuery CreateQuery(
-            JsonElement diagnosis,
+            Guid diagnosisId,
             List<Guid> medicines,
             string? reason = null,
             Guid? doctorId = null,
@@ -174,87 +175,63 @@ namespace Respira.Clinical.Application.Test.Features.Diagnosis.ConfirmTreatment
             {
                 DoctorId = doctorId ?? Guid.CreateVersion7(),
                 PatientId = patientId ?? Guid.CreateVersion7(),
-                Diagnosis = diagnosis,
+                DiagnosisId = diagnosisId,
                 Medicines = medicines,
                 ReasonForMedicineChoice = reason,
             };
         }
 
         /*
-         * Builds the raw diagnosis snapshot the doctor would echo back. Only the
-         * fields read by the handler are relevant, but the rest of the DiagnoseResult
-         * shape is included so the payload stays realistic.
+         * Persists a diagnosis snapshot with a single treatment protocol containing
+         * the given medicine combinations, mirroring what the diagnose handler stores.
          */
-        private static JsonElement Diagnosis(Guid diagnosisId, params Guid[][] combinations)
+        private async Task<DiagnosisEntity> SeedDiagnosisAsync(
+            Guid? diagnosisId = null,
+            params Guid[][] combinations)
         {
-            var payload = new
-            {
-                diagnosisId,
-                severity = "Severe",
-                treatmentSite = "Inpatient",
-                egfr = 48.5,
-                isPatientPregnantOrInLactationPhase = false,
-                protocols = new[]
+            return await SeedDiagnosisWithProtocolsAsync(diagnosisId, [combinations]);
+        }
+
+        private async Task<DiagnosisEntity> SeedDiagnosisWithProtocolsAsync(
+            Guid? diagnosisId = null,
+            params Guid[][][] protocolCombinations)
+        {
+            var protocols = protocolCombinations
+                .Select(combinations => new TreatmentProtocolSnapshot
                 {
-                    new
-                    {
-                        id = Guid.CreateVersion7(),
-                        severity = "Severe",
-                        treatmentSite = "Inpatient",
-                        medicines = combinations
-                            .Select(combination => combination
-                                .Select(id => new
-                                {
-                                    id,
-                                    name = "Antibiotic",
-                                    classification = "Watch",
-                                })
-                                .ToArray())
-                            .ToArray(),
-                    },
+                    Id = Guid.CreateVersion7(),
+                    Severity = Severity.Severe,
+                    TreatmentSite = TreatmentSite.Inpatient,
+                    Medicines = combinations
+                        .Select(combination => (IReadOnlyList<AntibioticRef>)combination
+                            .Select(id => new AntibioticRef(id, "Antibiotic", AwareClassification.Watch))
+                            .ToList())
+                        .ToList(),
+                })
+                .ToList();
+
+            var diagnosis = new DiagnosisEntity
+            {
+                Id = diagnosisId ?? Guid.CreateVersion7(),
+                DoctorId = Guid.CreateVersion7(),
+                CreatedAt = DateTimeOffset.UtcNow,
+                ClinicalPicture = new ClinicalPictureSnapshot
+                {
+                    Allergy = new AllergySnapshot { Type = AllergyType.No },
+                },
+                DiagnosisResult = new DiagnosisResultSnapshot
+                {
+                    Severity = Severity.Severe,
+                    TreatmentSite = TreatmentSite.Inpatient,
+                    IsPatientPregnantOrInLactationPhase = false,
+                    Protocols = protocols,
                 },
             };
 
-            return JsonSerializer.SerializeToElement(payload, WebOptions);
-        }
-
-        private static JsonElement DiagnosisWithoutProtocols(Guid diagnosisId)
-        {
-            return JsonSerializer.SerializeToElement(new { diagnosisId }, WebOptions);
-        }
-
-        private static JsonElement DiagnosisWithNullProtocols(Guid diagnosisId)
-        {
-            return JsonSerializer.SerializeToElement(
-                new { diagnosisId, protocols = (object?)null }, WebOptions);
-        }
-
-        private static JsonElement DiagnosisWithNullMedicines(Guid diagnosisId)
-        {
-            return JsonSerializer.SerializeToElement(
-                new
-                {
-                    diagnosisId,
-                    protocols = new[] { new { medicines = (object?)null } },
-                },
-                WebOptions);
-        }
-
-        private static JsonElement DiagnosisWithEmptyCombination(Guid diagnosisId)
-        {
-            return Parse(
-                $$"""
-                {
-                  "diagnosisId": "{{diagnosisId}}",
-                  "protocols": [{ "medicines": [[]] }]
-                }
-                """);
-        }
-
-        private static JsonElement Parse(string json)
-        {
-            // Clone so the element stays valid after the document is disposed
-            return JsonDocument.Parse(json).RootElement.Clone();
+            await using var seedContext = new ClinicalDbContext(_options);
+            seedContext.Diagnoses.Add(diagnosis);
+            await seedContext.SaveChangesAsync(TestContext.Current.CancellationToken);
+            return diagnosis;
         }
 
         #endregion
@@ -322,19 +299,18 @@ namespace Respira.Clinical.Application.Test.Features.Diagnosis.ConfirmTreatment
         public async Task ConfirmTreatment_AdherentCombination_ForwardsTreatmentPlan_Success()
         {
             var seed = await SeedAsync();
-            var diagnosisId = Guid.CreateVersion7();
             var doctorId = Guid.CreateVersion7();
             var patientId = Guid.CreateVersion7();
 
             // Conventional moderate CAP therapy: 3rd generation cephalosporin + macrolide
-            var diagnosis = Diagnosis(
-                diagnosisId, [seed.Ceftriaxone.Id, seed.Azithromycin.Id]);
+            var diagnosis = await SeedDiagnosisAsync(
+                combinations: [seed.Ceftriaxone.Id, seed.Azithromycin.Id]);
 
             CreateTreatmentPlanCommand? captured = null;
             SetupBusSuccess(command => captured = command);
 
             var query = CreateQuery(
-                diagnosis,
+                diagnosis.Id,
                 [seed.Ceftriaxone.Id, seed.Azithromycin.Id],
                 doctorId: doctorId,
                 patientId: patientId);
@@ -349,13 +325,10 @@ namespace Respira.Clinical.Application.Test.Features.Diagnosis.ConfirmTreatment
             Assert.NotNull(captured);
             Assert.Equal(doctorId, captured.DoctorId);
             Assert.Equal(patientId, captured.PatientId);
-            Assert.Equal(diagnosisId, captured.DiagnosisId);
+            Assert.Equal(diagnosis.Id, captured.DiagnosisId);
             // The pick matches a protocol combination exactly, so no reason is needed
             Assert.True(captured.IsAdhere);
             Assert.Null(captured.ReasonForMedicineChoice);
-
-            // The client snapshot is forwarded byte for byte, never re-serialized
-            Assert.Equal(query.Diagnosis.GetRawText(), captured.Diagnosis);
 
             // The medicine catalogue data is resolved from the database
             Assert.Equal(2, captured.Medicines.Count);
@@ -377,12 +350,13 @@ namespace Respira.Clinical.Application.Test.Features.Diagnosis.ConfirmTreatment
             // Boundary: 1 medicine is the smallest possible protocol combination
             // (a single antibiotic never shares a group with itself)
             var seed = await SeedAsync();
-            var diagnosis = Diagnosis(Guid.CreateVersion7(), [seed.Levofloxacin.Id]);
+            var diagnosis = await SeedDiagnosisAsync(
+                combinations: [seed.Levofloxacin.Id]);
 
             CreateTreatmentPlanCommand? captured = null;
             SetupBusSuccess(command => captured = command);
 
-            var query = CreateQuery(diagnosis, [seed.Levofloxacin.Id]);
+            var query = CreateQuery(diagnosis.Id, [seed.Levofloxacin.Id]);
 
             var result = await _handler.HandleAsync(
                 query, TestContext.Current.CancellationToken);
@@ -401,14 +375,14 @@ namespace Respira.Clinical.Application.Test.Features.Diagnosis.ConfirmTreatment
             // Adherence is a set comparison: the order the doctor picked the medicines
             // does not matter
             var seed = await SeedAsync();
-            var diagnosis = Diagnosis(
-                Guid.CreateVersion7(), [seed.Ceftriaxone.Id, seed.Azithromycin.Id]);
+            var diagnosis = await SeedDiagnosisAsync(
+                combinations: [seed.Ceftriaxone.Id, seed.Azithromycin.Id]);
 
             CreateTreatmentPlanCommand? captured = null;
             SetupBusSuccess(command => captured = command);
 
             var query = CreateQuery(
-                diagnosis, [seed.Azithromycin.Id, seed.Ceftriaxone.Id]);
+                diagnosis.Id, [seed.Azithromycin.Id, seed.Ceftriaxone.Id]);
 
             var result = await _handler.HandleAsync(
                 query, TestContext.Current.CancellationToken);
@@ -428,29 +402,18 @@ namespace Respira.Clinical.Application.Test.Features.Diagnosis.ConfirmTreatment
         public async Task ConfirmTreatment_AdherentCombinationInLaterProtocol_Success()
         {
             var seed = await SeedAsync();
-            var diagnosis = Parse(
-                $$"""
-                {
-                  "diagnosisId": "{{Guid.CreateVersion7()}}",
-                  "protocols": [
-                    { "medicines": [[{ "id": "{{seed.Levofloxacin.Id}}" }]] },
-                    {
-                      "medicines": [
-                        [
-                          { "id": "{{seed.Ceftriaxone.Id}}" },
-                          { "id": "{{seed.Azithromycin.Id}}" }
-                        ]
-                      ]
-                    }
-                  ]
-                }
-                """);
+            var diagnosis = await SeedDiagnosisWithProtocolsAsync(
+                protocolCombinations:
+                [
+                    [[seed.Levofloxacin.Id]],
+                    [[seed.Ceftriaxone.Id, seed.Azithromycin.Id]],
+                ]);
 
             CreateTreatmentPlanCommand? captured = null;
             SetupBusSuccess(command => captured = command);
 
             var query = CreateQuery(
-                diagnosis, [seed.Ceftriaxone.Id, seed.Azithromycin.Id]);
+                diagnosis.Id, [seed.Ceftriaxone.Id, seed.Azithromycin.Id]);
 
             var result = await _handler.HandleAsync(
                 query, TestContext.Current.CancellationToken);
@@ -467,15 +430,15 @@ namespace Respira.Clinical.Application.Test.Features.Diagnosis.ConfirmTreatment
         {
             // A reason is optional when the pick adheres to a protocol
             var seed = await SeedAsync();
-            var diagnosis = Diagnosis(
-                Guid.CreateVersion7(), [seed.Ceftriaxone.Id, seed.Azithromycin.Id]);
+            var diagnosis = await SeedDiagnosisAsync(
+                combinations: [seed.Ceftriaxone.Id, seed.Azithromycin.Id]);
 
             CreateTreatmentPlanCommand? captured = null;
             SetupBusSuccess(command => captured = command);
 
             const string reason = "Renal dosing adjusted for eGFR 48.5 mL/min/1.73m2";
             var query = CreateQuery(
-                diagnosis,
+                diagnosis.Id,
                 [seed.Ceftriaxone.Id, seed.Azithromycin.Id],
                 reason);
 
@@ -497,8 +460,8 @@ namespace Respira.Clinical.Application.Test.Features.Diagnosis.ConfirmTreatment
             // Protocol recommends cephalosporin + macrolide, but the doctor picks
             // a carbapenem + glycopeptide (unrelated group lineages, so the
             // combination itself is valid)
-            var diagnosis = Diagnosis(
-                Guid.CreateVersion7(), [seed.Ceftriaxone.Id, seed.Azithromycin.Id]);
+            var diagnosis = await SeedDiagnosisAsync(
+                combinations: [seed.Ceftriaxone.Id, seed.Azithromycin.Id]);
 
             CreateTreatmentPlanCommand? captured = null;
             SetupBusSuccess(command => captured = command);
@@ -506,7 +469,7 @@ namespace Respira.Clinical.Application.Test.Features.Diagnosis.ConfirmTreatment
             const string reason =
                 "Blood culture grew Pseudomonas aeruginosa; escalated to meropenem and added vancomycin for suspected MRSA";
             var query = CreateQuery(
-                diagnosis, [seed.Meropenem.Id, seed.Vancomycin.Id], reason);
+                diagnosis.Id, [seed.Meropenem.Id, seed.Vancomycin.Id], reason);
 
             var result = await _handler.HandleAsync(
                 query, TestContext.Current.CancellationToken);
@@ -528,14 +491,13 @@ namespace Respira.Clinical.Application.Test.Features.Diagnosis.ConfirmTreatment
             // Boundary: 0 recommended protocols means any pick is non-adherent,
             // which is allowed as long as a reason is supplied
             var seed = await SeedAsync();
-            var diagnosisId = Guid.CreateVersion7();
-            var diagnosis = DiagnosisWithoutProtocols(diagnosisId);
+            var diagnosis = await SeedDiagnosisWithProtocolsAsync();
 
             CreateTreatmentPlanCommand? captured = null;
             SetupBusSuccess(command => captured = command);
 
             var query = CreateQuery(
-                diagnosis,
+                diagnosis.Id,
                 [seed.Levofloxacin.Id],
                 "No protocol matched the patient's severity and treatment site");
 
@@ -544,62 +506,11 @@ namespace Respira.Clinical.Application.Test.Features.Diagnosis.ConfirmTreatment
 
             Assert.True(result.IsSuccess());
             Assert.NotNull(captured);
-            Assert.Equal(diagnosisId, captured.DiagnosisId);
+            Assert.Equal(diagnosis.Id, captured.DiagnosisId);
             Assert.False(captured.IsAdhere);
             Assert.Equal(
                 "No protocol matched the patient's severity and treatment site",
                 captured.ReasonForMedicineChoice);
-
-            VerifyBusInvokedOnce();
-        }
-
-        [Fact]
-        public async Task ConfirmTreatment_NullProtocolsWithReason_Success()
-        {
-            // The client may send an explicit JSON null for protocols
-            var seed = await SeedAsync();
-            var diagnosis = DiagnosisWithNullProtocols(Guid.CreateVersion7());
-
-            CreateTreatmentPlanCommand? captured = null;
-            SetupBusSuccess(command => captured = command);
-
-            var query = CreateQuery(
-                diagnosis,
-                [seed.Levofloxacin.Id],
-                "Protocol snapshot was trimmed by the client");
-
-            var result = await _handler.HandleAsync(
-                query, TestContext.Current.CancellationToken);
-
-            Assert.True(result.IsSuccess());
-            Assert.NotNull(captured);
-            Assert.False(captured.IsAdhere);
-
-            VerifyBusInvokedOnce();
-        }
-
-        [Fact]
-        public async Task ConfirmTreatment_ProtocolWithNullMedicinesWithReason_Success()
-        {
-            // A protocol whose medicine combinations are null must be skipped,
-            // not crash the adherence check
-            var seed = await SeedAsync();
-            var diagnosis = DiagnosisWithNullMedicines(Guid.CreateVersion7());
-
-            CreateTreatmentPlanCommand? captured = null;
-            SetupBusSuccess(command => captured = command);
-
-            var query = CreateQuery(
-                diagnosis,
-                [seed.Levofloxacin.Id],
-                "Protocol medicine list was not returned by the recommendation engine");
-
-            var result = await _handler.HandleAsync(
-                query, TestContext.Current.CancellationToken);
-
-            Assert.True(result.IsSuccess());
-            Assert.NotNull(captured);
-            Assert.False(captured.IsAdhere);
 
             VerifyBusInvokedOnce();
         }
@@ -610,13 +521,13 @@ namespace Respira.Clinical.Application.Test.Features.Diagnosis.ConfirmTreatment
             // Boundary: an empty combination has 0 medicines, while the doctor
             // picked 1, so it cannot count as adherent
             var seed = await SeedAsync();
-            var diagnosis = DiagnosisWithEmptyCombination(Guid.CreateVersion7());
+            var diagnosis = await SeedDiagnosisAsync(combinations: []);
 
             CreateTreatmentPlanCommand? captured = null;
             SetupBusSuccess(command => captured = command);
 
             var query = CreateQuery(
-                diagnosis,
+                diagnosis.Id,
                 [seed.Levofloxacin.Id],
                 "Recommended protocol had no medicine combination available");
 
@@ -630,120 +541,21 @@ namespace Respira.Clinical.Application.Test.Features.Diagnosis.ConfirmTreatment
             VerifyBusInvokedOnce();
         }
 
-        [Fact]
-        public async Task ConfirmTreatment_RawDiagnosis_ForwardedVerbatim_Success()
-        {
-            var seed = await SeedAsync();
-            var diagnosisId = Guid.CreateVersion7();
-
-            // Deliberately formatted with indentation, because the forwarded text
-            // must be the exact snapshot the doctor saw, not a re-serialized copy
-            var raw = $$"""
-                {
-                  "diagnosisId": "{{diagnosisId}}",
-                  "severity": "Severe",
-                  "treatmentSite": "Inpatient",
-                  "egfr": 48.5,
-                  "protocols": [
-                    {
-                      "medicines": [
-                        [
-                          { "id": "{{seed.Ceftriaxone.Id}}", "name": "Ceftriaxone", "classification": "Watch" },
-                          { "id": "{{seed.Azithromycin.Id}}", "name": "Azithromycin", "classification": "Watch" }
-                        ]
-                      ]
-                    }
-                  ]
-                }
-                """;
-            var diagnosis = Parse(raw);
-
-            CreateTreatmentPlanCommand? captured = null;
-            SetupBusSuccess(command => captured = command);
-
-            var query = CreateQuery(
-                diagnosis, [seed.Ceftriaxone.Id, seed.Azithromycin.Id]);
-
-            var result = await _handler.HandleAsync(
-                query, TestContext.Current.CancellationToken);
-
-            Assert.True(result.IsSuccess());
-            Assert.NotNull(captured);
-            Assert.Equal(raw, captured.Diagnosis);
-            Assert.Equal(query.Diagnosis.GetRawText(), captured.Diagnosis);
-
-            VerifyBusInvokedOnce();
-        }
-
         #endregion
 
         #region Fail path
 
         [Fact]
-        public async Task ConfirmTreatment_DefaultDiagnosis_Fails()
+        public async Task ConfirmTreatment_UnknownDiagnosis_Fails()
         {
-            // Boundary: a missing JSON body is ValueKind.Undefined, not an object
-            var query = CreateQuery(default, [Guid.CreateVersion7()]);
+            var seed = await SeedAsync();
+            var query = CreateQuery(
+                Guid.CreateVersion7(), [seed.Levofloxacin.Id]);
 
             var result = await _handler.HandleAsync(
                 query, TestContext.Current.CancellationToken);
 
-            AssertFailure(result, ApplicationStatus.BadRequest);
-            VerifyBusNotInvoked();
-        }
-
-        // Any JSON kind other than an object must be rejected before any DB work
-        [Theory]
-        [InlineData("[]")]
-        [InlineData("[\"diagnosis\"]")]
-        [InlineData("\"Severe\"")]
-        [InlineData("42")]
-        [InlineData("true")]
-        [InlineData("null")]
-        public async Task ConfirmTreatment_NonObjectDiagnosis_Fails(string diagnosisJson)
-        {
-            var query = CreateQuery(Parse(diagnosisJson), [Guid.CreateVersion7()]);
-
-            var result = await _handler.HandleAsync(
-                query, TestContext.Current.CancellationToken);
-
-            AssertFailure(result, ApplicationStatus.BadRequest);
-            VerifyBusNotInvoked();
-        }
-
-        // A JSON object whose members cannot bind to ConfirmDiagnosisView
-        [Theory]
-        [InlineData("{\"diagnosisId\":\"not-a-guid\"}")]
-        [InlineData("{\"diagnosisId\":null}")]
-        [InlineData("{\"diagnosisId\":42}")]
-        [InlineData("{\"protocols\":\"not-an-array\"}")]
-        [InlineData("{\"protocols\":[{\"medicines\":\"levofloxacin\"}]}")]
-        [InlineData("{\"protocols\":[{\"medicines\":[[\"levofloxacin\"]]}]}")]
-        public async Task ConfirmTreatment_MalformedDiagnosis_Fails(string diagnosisJson)
-        {
-            var query = CreateQuery(Parse(diagnosisJson), [Guid.CreateVersion7()]);
-
-            var result = await _handler.HandleAsync(
-                query, TestContext.Current.CancellationToken);
-
-            AssertFailure(result, ApplicationStatus.BadRequest);
-            VerifyBusNotInvoked();
-        }
-
-        // Boundary: an object is a valid shape, but a missing or empty diagnosis ID
-        // cannot identify the diagnosis being confirmed
-        [Theory]
-        [InlineData("{}")]
-        [InlineData("{\"diagnosisId\":\"00000000-0000-0000-0000-000000000000\"}")]
-        [InlineData("{\"protocols\":[]}")]
-        public async Task ConfirmTreatment_MissingDiagnosisId_Fails(string diagnosisJson)
-        {
-            var query = CreateQuery(Parse(diagnosisJson), [Guid.CreateVersion7()]);
-
-            var result = await _handler.HandleAsync(
-                query, TestContext.Current.CancellationToken);
-
-            AssertFailure(result, ApplicationStatus.BadRequest);
+            AssertFailure(result, ApplicationStatus.ResourceNotFound);
             VerifyBusNotInvoked();
         }
 
@@ -751,10 +563,11 @@ namespace Respira.Clinical.Application.Test.Features.Diagnosis.ConfirmTreatment
         public async Task ConfirmTreatment_UnknownMedicine_Fails()
         {
             var seed = await SeedAsync();
-            var diagnosis = Diagnosis(Guid.CreateVersion7(), [seed.Levofloxacin.Id]);
+            var diagnosis = await SeedDiagnosisAsync(
+                combinations: [seed.Levofloxacin.Id]);
             // Boundary: 1 of the 2 provided IDs does not exist in the catalogue
             var query = CreateQuery(
-                diagnosis, [seed.Levofloxacin.Id, Guid.CreateVersion7()]);
+                diagnosis.Id, [seed.Levofloxacin.Id, Guid.CreateVersion7()]);
 
             var result = await _handler.HandleAsync(
                 query, TestContext.Current.CancellationToken);
@@ -767,11 +580,12 @@ namespace Respira.Clinical.Application.Test.Features.Diagnosis.ConfirmTreatment
         public async Task ConfirmTreatment_RetiredMedicine_Fails()
         {
             var seed = await SeedAsync();
-            var diagnosis = Diagnosis(Guid.CreateVersion7(), [seed.RetiredAntibiotic.Id]);
+            var diagnosis = await SeedDiagnosisAsync(
+                combinations: [seed.RetiredAntibiotic.Id]);
             // The medicine still exists in the table, but it is soft deleted and
             // therefore must not be prescribable anymore
             var query = CreateQuery(
-                diagnosis, [seed.RetiredAntibiotic.Id], "Legacy protocol");
+                diagnosis.Id, [seed.RetiredAntibiotic.Id], "Legacy protocol");
 
             var result = await _handler.HandleAsync(
                 query, TestContext.Current.CancellationToken);
@@ -784,10 +598,11 @@ namespace Respira.Clinical.Application.Test.Features.Diagnosis.ConfirmTreatment
         public async Task ConfirmTreatment_DuplicateMedicine_Fails()
         {
             var seed = await SeedAsync();
-            var diagnosis = Diagnosis(Guid.CreateVersion7(), [seed.Levofloxacin.Id]);
+            var diagnosis = await SeedDiagnosisAsync(
+                combinations: [seed.Levofloxacin.Id]);
             // Boundary: 2 provided entries resolve to 1 catalogue medicine
             var query = CreateQuery(
-                diagnosis, [seed.Levofloxacin.Id, seed.Levofloxacin.Id], "Duplicate");
+                diagnosis.Id, [seed.Levofloxacin.Id, seed.Levofloxacin.Id], "Duplicate");
 
             var result = await _handler.HandleAsync(
                 query, TestContext.Current.CancellationToken);
@@ -800,11 +615,11 @@ namespace Respira.Clinical.Application.Test.Features.Diagnosis.ConfirmTreatment
         public async Task ConfirmTreatment_NonAdherentWithoutReason_Fails()
         {
             var seed = await SeedAsync();
-            var diagnosis = Diagnosis(
-                Guid.CreateVersion7(), [seed.Ceftriaxone.Id, seed.Azithromycin.Id]);
+            var diagnosis = await SeedDiagnosisAsync(
+                combinations: [seed.Ceftriaxone.Id, seed.Azithromycin.Id]);
             // Different protocol pick with no justification
             var query = CreateQuery(
-                diagnosis, [seed.Meropenem.Id, seed.Vancomycin.Id], reason: null);
+                diagnosis.Id, [seed.Meropenem.Id, seed.Vancomycin.Id], reason: null);
 
             var result = await _handler.HandleAsync(
                 query, TestContext.Current.CancellationToken);
@@ -823,10 +638,10 @@ namespace Respira.Clinical.Application.Test.Features.Diagnosis.ConfirmTreatment
         public async Task ConfirmTreatment_NonAdherentWithBlankReason_Fails(string reason)
         {
             var seed = await SeedAsync();
-            var diagnosis = Diagnosis(
-                Guid.CreateVersion7(), [seed.Ceftriaxone.Id, seed.Azithromycin.Id]);
+            var diagnosis = await SeedDiagnosisAsync(
+                combinations: [seed.Ceftriaxone.Id, seed.Azithromycin.Id]);
             var query = CreateQuery(
-                diagnosis, [seed.Meropenem.Id, seed.Vancomycin.Id], reason);
+                diagnosis.Id, [seed.Meropenem.Id, seed.Vancomycin.Id], reason);
 
             var result = await _handler.HandleAsync(
                 query, TestContext.Current.CancellationToken);
@@ -839,12 +654,12 @@ namespace Respira.Clinical.Application.Test.Features.Diagnosis.ConfirmTreatment
         public async Task ConfirmTreatment_SameCountButDifferentMedicineWithoutReason_Fails()
         {
             var seed = await SeedAsync();
-            var diagnosis = Diagnosis(
-                Guid.CreateVersion7(), [seed.Ceftriaxone.Id, seed.Azithromycin.Id]);
+            var diagnosis = await SeedDiagnosisAsync(
+                combinations: [seed.Ceftriaxone.Id, seed.Azithromycin.Id]);
             // Boundary: same number of medicines as the protocol, but one ID differs,
             // so the pick is not adherent
             var query = CreateQuery(
-                diagnosis, [seed.Ceftriaxone.Id, seed.Levofloxacin.Id], reason: null);
+                diagnosis.Id, [seed.Ceftriaxone.Id, seed.Levofloxacin.Id], reason: null);
 
             var result = await _handler.HandleAsync(
                 query, TestContext.Current.CancellationToken);
@@ -857,11 +672,11 @@ namespace Respira.Clinical.Application.Test.Features.Diagnosis.ConfirmTreatment
         public async Task ConfirmTreatment_SubsetOfProtocolCombinationWithoutReason_Fails()
         {
             var seed = await SeedAsync();
-            var diagnosis = Diagnosis(
-                Guid.CreateVersion7(), [seed.Ceftriaxone.Id, seed.Azithromycin.Id]);
+            var diagnosis = await SeedDiagnosisAsync(
+                combinations: [seed.Ceftriaxone.Id, seed.Azithromycin.Id]);
             // Boundary: one medicine fewer than the protocol combination
             var query = CreateQuery(
-                diagnosis, [seed.Ceftriaxone.Id], reason: null);
+                diagnosis.Id, [seed.Ceftriaxone.Id], reason: null);
 
             var result = await _handler.HandleAsync(
                 query, TestContext.Current.CancellationToken);
@@ -874,12 +689,12 @@ namespace Respira.Clinical.Application.Test.Features.Diagnosis.ConfirmTreatment
         public async Task ConfirmTreatment_SupersetOfProtocolCombinationWithoutReason_Fails()
         {
             var seed = await SeedAsync();
-            var diagnosis = Diagnosis(
-                Guid.CreateVersion7(), [seed.Ceftriaxone.Id, seed.Azithromycin.Id]);
+            var diagnosis = await SeedDiagnosisAsync(
+                combinations: [seed.Ceftriaxone.Id, seed.Azithromycin.Id]);
             // Boundary: one medicine more than the protocol combination. All three
             // belong to different lineages, so only adherence is violated
             var query = CreateQuery(
-                diagnosis,
+                diagnosis.Id,
                 [seed.Ceftriaxone.Id, seed.Azithromycin.Id, seed.Levofloxacin.Id],
                 reason: null);
 
@@ -900,8 +715,8 @@ namespace Respira.Clinical.Application.Test.Features.Diagnosis.ConfirmTreatment
             string upstreamStatusCode)
         {
             var seed = await SeedAsync();
-            var diagnosis = Diagnosis(
-                Guid.CreateVersion7(), [seed.Ceftriaxone.Id, seed.Azithromycin.Id]);
+            var diagnosis = await SeedDiagnosisAsync(
+                combinations: [seed.Ceftriaxone.Id, seed.Azithromycin.Id]);
 
             var upstreamError = new ApplicationError(
                 upstreamStatusCode,
@@ -909,7 +724,7 @@ namespace Respira.Clinical.Application.Test.Features.Diagnosis.ConfirmTreatment
             SetupBusFailure(upstreamError);
 
             var query = CreateQuery(
-                diagnosis, [seed.Ceftriaxone.Id, seed.Azithromycin.Id]);
+                diagnosis.Id, [seed.Ceftriaxone.Id, seed.Azithromycin.Id]);
 
             var result = await _handler.HandleAsync(
                 query, TestContext.Current.CancellationToken);

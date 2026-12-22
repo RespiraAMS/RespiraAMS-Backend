@@ -10,7 +10,7 @@ using Respira.Clinical.Domain.Models;
 using Respira.Clinical.Domain.Services;
 using Respira.Clinical.Infrastructure.Data;
 using Respira.ServiceDefaults.Contracts.Results;
-using DiagnosisModel = Respira.Clinical.Domain.Models.Diagnosis;
+using DiagnosisModel = Respira.Clinical.Domain.Models.DiagnosisAssessment;
 using MicrobialTestResultModel = Respira.Clinical.Domain.Models.MicrobialTestResult;
 using Range = Respira.Clinical.Domain.Models.Range;
 
@@ -47,6 +47,8 @@ namespace Respira.Clinical.Application.Test.Features.Diagnosis.Diagnose
             // Clear leftover data (children first for FK constraints) so every test
             // starts from a known state. IgnoreQueryFilters is needed because soft
             // deleted rows are hidden by the query filter but still occupy the table
+            await _context.Diagnoses
+                .ExecuteDeleteAsync(TestContext.Current.CancellationToken);
             await _context.Treatments.IgnoreQueryFilters()
                 .ExecuteDeleteAsync(TestContext.Current.CancellationToken);
             await _context.Antibiograms.IgnoreQueryFilters()
@@ -375,6 +377,7 @@ namespace Respira.Clinical.Application.Test.Features.Diagnosis.Diagnose
             // antibiotics, 0 other infections and 0 special medical history entries
             return new DiagnoseQuery
             {
+                DoctorId = Guid.CreateVersion7(),
                 Observations = [],
                 Allergy = new AllergyQuery
                 {
@@ -392,6 +395,7 @@ namespace Respira.Clinical.Application.Test.Features.Diagnosis.Diagnose
         {
             return new DiagnoseQuery
             {
+                DoctorId = Guid.CreateVersion7(),
                 Observations =
                 [
                     new ObservationQuery(seed.Temperature.Id, "38.7"),
@@ -534,30 +538,52 @@ namespace Respira.Clinical.Application.Test.Features.Diagnosis.Diagnose
             SetupMicrobialSuccess([]);
             SetupTreatmentSuccess([]);
 
+            var query = CreateMinimalQuery();
+            var before = DateTimeOffset.UtcNow;
             var result = await _handler.HandleAsync(
-                CreateMinimalQuery(), TestContext.Current.CancellationToken);
+                query, TestContext.Current.CancellationToken);
+            var after = DateTimeOffset.UtcNow;
 
             Assert.True(result.IsSuccess());
             Assert.Null(result.Error);
             Assert.NotNull(result.Data);
             Assert.Equal(ApplicationStatus.Success, result.StatusCode);
-            Assert.NotEqual(Guid.Empty, result.Data.DiagnosisId);
+            Assert.NotEqual(Guid.Empty, result.Data.Id);
+            Assert.Equal(query.DoctorId, result.Data.DoctorId);
+            Assert.InRange(result.Data.CreatedAt, before, after);
 
-            Assert.Equal(Severity.Mild, result.Data.Severity);
-            Assert.Equal(TreatmentSite.Outpatient, result.Data.TreatmentSite);
-            Assert.Empty(result.Data.MetricsSeverityDiagnosis);
-            Assert.Empty(result.Data.WorthSuspected);
-            Assert.Empty(result.Data.HeavySuspected);
-            Assert.Empty(result.Data.Evidences);
-            Assert.Empty(result.Data.MissingVariables);
-            Assert.False(result.Data.IsPatientPregnantOrInLactationPhase);
-            Assert.Null(result.Data.Egfr);
-            Assert.Empty(result.Data.OtherInfections);
-            Assert.Empty(result.Data.MicrobialTestResults);
-            Assert.Equal(AllergyType.No, result.Data.Allergy.Type);
-            Assert.Null(result.Data.Allergy.OtherAllergy);
-            Assert.Empty(result.Data.Allergy.AllergicAntibiotics);
-            Assert.Empty(result.Data.Protocols);
+            var picture = result.Data.ClinicalPicture;
+            Assert.Empty(picture.Observations);
+            Assert.Empty(picture.SpecialMedicalHistory);
+            Assert.Empty(picture.OtherInfections);
+            Assert.Empty(picture.MicrobialSamples);
+            Assert.Equal(AllergyType.No, picture.Allergy.Type);
+            Assert.Null(picture.Allergy.OtherAllergy);
+            Assert.Empty(picture.Allergy.AllergicAntibiotics);
+
+            var diagnosisResult = result.Data.DiagnosisResult;
+            Assert.Equal(Severity.Mild, diagnosisResult.Severity);
+            Assert.Equal(TreatmentSite.Outpatient, diagnosisResult.TreatmentSite);
+            Assert.Empty(diagnosisResult.MetricsSeverityDiagnosis);
+            Assert.Empty(diagnosisResult.WorthSuspected);
+            Assert.Empty(diagnosisResult.HeavySuspected);
+            Assert.Empty(diagnosisResult.Evidences);
+            Assert.Empty(diagnosisResult.MissingVariables);
+            Assert.False(diagnosisResult.IsPatientPregnantOrInLactationPhase);
+            Assert.Null(diagnosisResult.Egfr);
+            Assert.Empty(diagnosisResult.MicrobialTestResults);
+            Assert.Empty(diagnosisResult.Protocols);
+
+            // The entity is persisted on creation
+            await using var verificationContext = new ClinicalDbContext(_options);
+            var persisted = await verificationContext.Diagnoses
+                .AsNoTracking()
+                .SingleAsync(x => x.Id == result.Data.Id, TestContext.Current.CancellationToken);
+            Assert.Equal(query.DoctorId, persisted.DoctorId);
+            // timestamptz keeps microsecond precision while .NET keeps 100ns ticks
+            Assert.True((persisted.CreatedAt - result.Data.CreatedAt).Duration() < TimeSpan.FromMilliseconds(1));
+            Assert.Empty(persisted.ClinicalPicture.Observations);
+            Assert.Equal(Severity.Mild, persisted.DiagnosisResult.Severity);
         }
 
         [Fact]
@@ -652,51 +678,114 @@ namespace Respira.Clinical.Application.Test.Features.Diagnosis.Diagnose
             Assert.Null(result.Error);
             Assert.NotNull(result.Data);
             Assert.Equal(ApplicationStatus.Success, result.StatusCode);
-            Assert.NotEqual(Guid.Empty, result.Data.DiagnosisId);
+            Assert.NotEqual(Guid.Empty, result.Data.Id);
+            Assert.Equal(query.DoctorId, result.Data.DoctorId);
+            Assert.NotEqual(default, result.Data.CreatedAt);
+
+            var picture = result.Data.ClinicalPicture;
+            var diagnosisResult = result.Data.DiagnosisResult;
 
             // Diagnosis fields are carried over unchanged
-            Assert.Equal(Severity.Severe, result.Data.Severity);
-            Assert.Equal(TreatmentSite.IntensiveCareUnit, result.Data.TreatmentSite);
+            Assert.Equal(Severity.Severe, diagnosisResult.Severity);
+            Assert.Equal(TreatmentSite.IntensiveCareUnit, diagnosisResult.TreatmentSite);
 
-            var metricDiagnosis = Assert.Single(result.Data.MetricsSeverityDiagnosis);
+            var metricDiagnosis = Assert.Single(diagnosisResult.MetricsSeverityDiagnosis);
             Assert.Equal("CURB-65", metricDiagnosis.Code);
+            Assert.Equal(MetricDiagnosisKind.Score, metricDiagnosis.Kind);
             Assert.Equal(Severity.Severe, metricDiagnosis.Severity);
             Assert.Equal(TreatmentSite.IntensiveCareUnit, metricDiagnosis.TreatmentSite);
+            Assert.Equal(4, metricDiagnosis.Score);
+            Assert.Null(metricDiagnosis.MajorMatched);
+            Assert.Null(metricDiagnosis.MinorMatched);
+            Assert.Single(metricDiagnosis.Evidences);
 
-            var heavy = Assert.Single(result.Data.HeavySuspected);
+            var heavy = Assert.Single(diagnosisResult.HeavySuspected);
             Assert.Equal(seed.Pseudomonas.Id, heavy.Id);
             Assert.Equal("Pseudomonas aeruginosa", heavy.Name);
 
             Assert.Equal(
                 [seed.Pneumococcus.Id, seed.Mycoplasma.Id],
-                result.Data.WorthSuspected.Select(x => x.Id));
+                diagnosisResult.WorthSuspected.Select(x => x.Id));
 
-            var resultEvidence = Assert.Single(result.Data.Evidences);
+            var resultEvidence = Assert.Single(diagnosisResult.Evidences);
             Assert.Equal("CURB-65", resultEvidence.Source);
+            Assert.Equal("true", resultEvidence.Formula);
+            var evaluatedValue = Assert.IsType<ClinicalValueSnapshot>(resultEvidence.EvaluatedValue);
+            Assert.Equal(ClinicalValueType.Boolean, evaluatedValue.ValueType);
+            Assert.True(evaluatedValue.BooleanValue);
+            Assert.Null(evaluatedValue.NumericValue);
+            Assert.Null(evaluatedValue.CategoricalValue);
+            Assert.Empty(resultEvidence.RelatedObservations);
+            Assert.Empty(resultEvidence.MissingVariables);
 
-            var missing = Assert.Single(result.Data.MissingVariables);
+            var missing = Assert.Single(diagnosisResult.MissingVariables);
             Assert.Equal(seed.Age.Id, missing.Id);
             Assert.Equal(seed.Age.Name, missing.Name);
             Assert.Equal(seed.Age.Code, missing.Code);
+            Assert.Equal(seed.Age.ValueType, missing.ValueType);
 
-            Assert.True(result.Data.IsPatientPregnantOrInLactationPhase);
-            Assert.Equal(48.5, result.Data.Egfr);
+            Assert.True(diagnosisResult.IsPatientPregnantOrInLactationPhase);
+            Assert.Equal(48.5, diagnosisResult.Egfr);
+
+            // ----- immutable clinical picture snapshot -----
+            Assert.Equal(3, picture.Observations.Count);
+
+            var temperatureSnapshot = Assert.Single(
+                picture.Observations, x => x.Variable.Id == seed.Temperature.Id);
+            Assert.Equal(seed.Temperature.Code, temperatureSnapshot.Variable.Code);
+            Assert.Equal(seed.Temperature.Name, temperatureSnapshot.Variable.Name);
+            Assert.Equal(ClinicalValueType.Numeric, temperatureSnapshot.Variable.ValueType);
+            Assert.Equal(ClinicalValueType.Numeric, temperatureSnapshot.Value.ValueType);
+            Assert.Equal(38.7m, temperatureSnapshot.Value.NumericValue);
+            Assert.Null(temperatureSnapshot.Value.BooleanValue);
+            Assert.Null(temperatureSnapshot.Value.CategoricalValue);
+
+            var femaleSnapshot = Assert.Single(
+                picture.Observations, x => x.Variable.Id == seed.Female.Id);
+            Assert.Equal(ClinicalValueType.Boolean, femaleSnapshot.Value.ValueType);
+            Assert.True(femaleSnapshot.Value.BooleanValue);
+            Assert.Null(femaleSnapshot.Value.NumericValue);
+            Assert.Null(femaleSnapshot.Value.CategoricalValue);
+
+            var sarsSnapshot = Assert.Single(
+                picture.Observations, x => x.Variable.Id == seed.Sars.Id);
+            Assert.Equal(ClinicalValueType.Categorical, sarsSnapshot.Value.ValueType);
+            Assert.Equal("DETECTED", sarsSnapshot.Value.CategoricalValue);
+            Assert.Null(sarsSnapshot.Value.NumericValue);
+            Assert.Null(sarsSnapshot.Value.BooleanValue);
+
+            Assert.Equal(
+                ["Chronic kidney disease stage 3a", "Type 2 diabetes mellitus"],
+                picture.SpecialMedicalHistory);
 
             // Other infections come from the request, not from the service
             Assert.Equal(
                 [InfectionType.Sepsis, InfectionType.AcuteCystitis],
-                result.Data.OtherInfections);
+                picture.OtherInfections);
+
+            var sampleSnapshots = picture.MicrobialSamples;
+            Assert.Equal(2, sampleSnapshots.Count);
+            Assert.Contains(sampleSnapshots, x =>
+                x.SampleType == MicrobialSampleType.Sputum &&
+                x.MicCategory == MicCategory.Susceptible &&
+                x.Pathogen.Id == seed.Pneumococcus.Id &&
+                x.Pathogen.Name == seed.Pneumococcus.Name);
+            Assert.Contains(sampleSnapshots, x =>
+                x.SampleType == MicrobialSampleType.Blood &&
+                x.MicCategory == MicCategory.Resistant &&
+                x.Pathogen.Id == seed.Pseudomonas.Id &&
+                x.Pathogen.Name == seed.Pseudomonas.Name);
 
             // Allergy is echoed with the resolved antibiotic details
-            Assert.Equal(AllergyType.Yes, result.Data.Allergy.Type);
-            Assert.Null(result.Data.Allergy.OtherAllergy);
-            var allergic = Assert.Single(result.Data.Allergy.AllergicAntibiotics);
+            Assert.Equal(AllergyType.Yes, picture.Allergy.Type);
+            Assert.Null(picture.Allergy.OtherAllergy);
+            var allergic = Assert.Single(picture.Allergy.AllergicAntibiotics);
             Assert.Equal(seed.Amoxicillin.Id, allergic.Id);
             Assert.Equal("Amoxicillin", allergic.Name);
             Assert.Equal(AwareClassification.Access, allergic.Classification);
 
             // Microbial test results keep sample type, MIC category, pathogen and medicine list
-            var microbial = result.Data.MicrobialTestResults.ToList();
+            var microbial = diagnosisResult.MicrobialTestResults.ToList();
             Assert.Equal(2, microbial.Count);
 
             var sputum = Assert.Single(microbial, x => x.SampleType == MicrobialSampleType.Sputum);
@@ -715,7 +804,7 @@ namespace Respira.Clinical.Application.Test.Features.Diagnosis.Diagnose
             Assert.Equal([seed.Meropenem.Id], blood.Antibiotics.Select(x => x.Id));
 
             // Treatment protocol mapping keeps identity, classification and medicine combinations
-            var protocol = Assert.Single(result.Data.Protocols);
+            var protocol = Assert.Single(diagnosisResult.Protocols);
             Assert.Equal(seed.AppliedProtocol.Id, protocol.Id);
             Assert.Equal(Severity.Moderate, protocol.Severity);
             Assert.Equal(TreatmentSite.Inpatient, protocol.TreatmentSite);
@@ -732,6 +821,59 @@ namespace Respira.Clinical.Application.Test.Features.Diagnosis.Diagnose
             Assert.Equal(
                 [seed.Amoxicillin.Id, seed.Azithromycin.Id],
                 composition.Select(x => x.Id));
+
+            // ----- jsonb round-trip after saving and reloading the entity -----
+            await using (var verificationContext = new ClinicalDbContext(_options))
+            {
+                var persisted = await verificationContext.Diagnoses
+                    .AsNoTracking()
+                    .SingleAsync(x => x.Id == result.Data.Id, TestContext.Current.CancellationToken);
+
+                Assert.Equal(query.DoctorId, persisted.DoctorId);
+                Assert.True((persisted.CreatedAt - result.Data.CreatedAt).Duration() < TimeSpan.FromMilliseconds(1));
+
+                var persistedPicture = persisted.ClinicalPicture;
+                Assert.Equal(3, persistedPicture.Observations.Count);
+                Assert.Equal(38.7m, persistedPicture.Observations
+                    .Single(x => x.Variable.Id == seed.Temperature.Id).Value.NumericValue);
+                Assert.True(persistedPicture.Observations
+                    .Single(x => x.Variable.Id == seed.Female.Id).Value.BooleanValue);
+                Assert.Equal("DETECTED", persistedPicture.Observations
+                    .Single(x => x.Variable.Id == seed.Sars.Id).Value.CategoricalValue);
+                Assert.Equal(
+                    ["Chronic kidney disease stage 3a", "Type 2 diabetes mellitus"],
+                    persistedPicture.SpecialMedicalHistory);
+                Assert.Equal(
+                    [InfectionType.Sepsis, InfectionType.AcuteCystitis],
+                    persistedPicture.OtherInfections);
+                Assert.Equal(2, persistedPicture.MicrobialSamples.Count);
+                Assert.Equal(seed.Amoxicillin.Id,
+                    Assert.Single(persistedPicture.Allergy.AllergicAntibiotics).Id);
+
+                var persistedResult = persisted.DiagnosisResult;
+                Assert.Equal(Severity.Severe, persistedResult.Severity);
+                Assert.Equal(TreatmentSite.IntensiveCareUnit, persistedResult.TreatmentSite);
+                var persistedMetric = Assert.Single(persistedResult.MetricsSeverityDiagnosis);
+                Assert.Equal(MetricDiagnosisKind.Score, persistedMetric.Kind);
+                Assert.Equal(4, persistedMetric.Score);
+                Assert.Equal(seed.Pseudomonas.Id, Assert.Single(persistedResult.HeavySuspected).Id);
+                Assert.Equal(
+                    [seed.Pneumococcus.Id, seed.Mycoplasma.Id],
+                    persistedResult.WorthSuspected.Select(x => x.Id));
+                var persistedEvidence = Assert.Single(persistedResult.Evidences);
+                Assert.Equal("true", persistedEvidence.Formula);
+                Assert.Equal(ClinicalValueType.Boolean, persistedEvidence.EvaluatedValue?.ValueType);
+                Assert.True(persistedEvidence.EvaluatedValue?.BooleanValue);
+                Assert.Equal(seed.Age.Id, Assert.Single(persistedResult.MissingVariables).Id);
+                Assert.True(persistedResult.IsPatientPregnantOrInLactationPhase);
+                Assert.Equal(48.5, persistedResult.Egfr);
+                Assert.Equal(2, persistedResult.MicrobialTestResults.Count);
+                var persistedProtocol = Assert.Single(persistedResult.Protocols);
+                Assert.Equal(seed.AppliedProtocol.Id, persistedProtocol.Id);
+                Assert.Equal(
+                    [seed.Amoxicillin.Id, seed.Azithromycin.Id],
+                    Assert.Single(persistedProtocol.Medicines).Select(x => x.Id));
+            }
 
             // ----- captured clinical context: the handler loaded what the service needs -----
             Assert.NotNull(capturedContext);
@@ -845,9 +987,10 @@ namespace Respira.Clinical.Application.Test.Features.Diagnosis.Diagnose
             Assert.True(result.IsSuccess());
             Assert.NotNull(result.Data);
 
-            Assert.Equal(AllergyType.NonRegisteredAntibiotic, result.Data.Allergy.Type);
-            Assert.Equal("Penicillin G", result.Data.Allergy.OtherAllergy);
-            Assert.Empty(result.Data.Allergy.AllergicAntibiotics);
+            var allergy = result.Data.ClinicalPicture.Allergy;
+            Assert.Equal(AllergyType.NonRegisteredAntibiotic, allergy.Type);
+            Assert.Equal("Penicillin G", allergy.OtherAllergy);
+            Assert.Empty(allergy.AllergicAntibiotics);
         }
 
         // Numeric boundary values of the accepted body temperature range: 34.0 and 42.0

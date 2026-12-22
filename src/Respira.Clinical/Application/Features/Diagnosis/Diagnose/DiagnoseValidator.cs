@@ -55,7 +55,7 @@ namespace Respira.Clinical.Application.Features.Diagnosis.Diagnose
     {
         public DiagnoseValidator()
         {
-
+            RuleFor(x => x.DoctorId).NotEmpty().WithMessage("Doctor ID is required");
             RuleFor(x => x.Allergy).SetValidator(new AllergyQueryValidator());
             RuleForEach(x => x.MicrobialSamples).SetValidator(new MicrobialSampeQueryValidator());
             RuleForEach(x => x.Observations).SetValidator(new ObservationQueryValidator());
