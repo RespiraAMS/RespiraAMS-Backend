@@ -192,7 +192,7 @@
             "id": "00000000-0000-0000-0000-100000000062",
             "name": "Bệnh phổi cấu trúc hoặc bệnh phổi tắc nghẽn mạn tính nặng (FEV1 < 30%)",
             "code": "STRUCTURAL-LUNG-DISEASE-OR-SEVERE-COPD",
-            "description": "Bệnh nhân có từng nằm viện và dùng kháng sinh tĩnh mạch trong vòng 90 ngày không?",
+            "description": "Bệnh nhân có mắc bệnh phổi cấu trúc hoặc bệnh phổi tắc nghẽn mạn tính nặng không?",
             "valueType": "Boolean",
             "canonicalUnit": null,
             "isRequired": true,
@@ -383,17 +383,47 @@
             "id": "00000000-0000-0000-0000-100000000020",
             "name": "Thở máy xâm lấn",
             "code": "INVASIVE-MECHANICAL-VENTILATION",
-            "description": "Bệnh nhân có thở máy xâm lấn hay không?",
+            "description": "Bệnh nhân có đang thở máy xâm lấn hay không?",
             "valueType": "Boolean",
             "canonicalUnit": null,
             "isRequired": true,
-            "category": "Clinical"
+            "category": "Clinical",
+            "prerequisite": {
+                "resultType": "Boolean",
+                "left": {
+                    "resultType": "Boolean",
+                    "left": {
+                        "resultType": "Boolean",
+                        "operand": {
+                            "resultType": "Boolean",
+                            "variable": {
+                                "id": "00000000-0000-0000-0000-100000000020"
+                            }
+                        }
+                    },
+                    "right": {
+                        "resultType": "Boolean",
+                        "operand": {
+                            "resultType": "Boolean",
+                            "variable": {
+                                "id": "00000000-0000-0000-0000-100000000023"
+                            }
+                        }
+                    },
+                    "operator": "AND"
+                },
+                "right": {
+                    "resultType": "Boolean",
+                    "constant": false
+                },
+                "operator": "EQ"
+            }
         },
         {
             "id": "00000000-0000-0000-0000-100000000021",
             "name": "Đặt nội khí quản",
             "code": "INTUBATION",
-            "description": "Bệnh nhân có từng đặt nội khí quản gần đây không?",
+            "description": "Bệnh nhân có đang đặt nội khí quản không?",
             "valueType": "Boolean",
             "canonicalUnit": null,
             "isRequired": true,
@@ -403,7 +433,7 @@
             "id": "00000000-0000-0000-0000-100000000022",
             "name": "Mở khí quản",
             "code": "TRACHEOSTOMY",
-            "description": "Bệnh nhân có từng mở khí quản gần đây không?",
+            "description": "Bệnh nhân có đang mở khí quản không?",
             "valueType": "Boolean",
             "canonicalUnit": null,
             "isRequired": true,
@@ -413,17 +443,47 @@
             "id": "00000000-0000-0000-0000-100000000023",
             "name": "Thở máy không xâm lấn",
             "code": "NON-INVASIVE-MECHANICAL-VENTILATION",
-            "description": "Bệnh nhân có từng thở máy không xâm lấn không?",
+            "description": "Bệnh nhân có đang thở máy không xâm lấn không?",
             "valueType": "Boolean",
             "canonicalUnit": null,
             "isRequired": true,
-            "category": "Clinical"
+            "category": "Clinical",
+            "prerequisite": {
+                "resultType": "Boolean",
+                "left": {
+                    "resultType": "Boolean",
+                    "left": {
+                        "resultType": "Boolean",
+                        "operand": {
+                            "resultType": "Boolean",
+                            "variable": {
+                                "id": "00000000-0000-0000-0000-100000000020"
+                            }
+                        }
+                    },
+                    "right": {
+                        "resultType": "Boolean",
+                        "operand": {
+                            "resultType": "Boolean",
+                            "variable": {
+                                "id": "00000000-0000-0000-0000-100000000023"
+                            }
+                        }
+                    },
+                    "operator": "AND"
+                },
+                "right": {
+                    "resultType": "Boolean",
+                    "constant": false
+                },
+                "operator": "EQ"
+            }
         },
         {
             "id": "00000000-0000-0000-0000-100000000024",
             "name": "Sốc nhiễm khuẩn cần phải dùng thuốc vận mạch",
             "code": "SEPTIC-SHOCK-REQUIRE-VASOPRESSOR",
-            "description": "Bệnh nhân có bị sốc nhiễm khuẩn cần phải dùng thuốc vận mạch không?",
+            "description": "Bệnh nhân có đang bị sốc nhiễm khuẩn cần phải dùng thuốc vận mạch không?",
             "valueType": "Boolean",
             "canonicalUnit": null,
             "isRequired": true,
@@ -433,7 +493,7 @@
             "id": "00000000-0000-0000-0000-100000000025",
             "name": "Hạ huyết áp cần phải bù dịch tích cực",
             "code": "HYPOTENSION",
-            "description": "Bệnh nhân có bị hạ huyết áp cần phải bù dịch tích cực không?",
+            "description": "Bệnh nhân có đang bị hạ huyết áp cần phải bù dịch tích cực không?",
             "valueType": "Boolean",
             "canonicalUnit": null,
             "isRequired": true,
@@ -462,9 +522,9 @@
         // Tương đương với bệnh ung thư (PSI), bệnh ác tính (yếu tố nguy cơ của H. influenzae)
         {
             "id": "00000000-0000-0000-0000-100000000028",
-            "name": "Bệnh ung thư (bệnh ác tính)",
+            "name": "Bệnh ung thư hoặc bệnh ác tính",
             "code": "NEOPLASTIC",
-            "description": "Bệnh nhân có bị ung thư ác tính không?",
+            "description": "Bệnh nhân có bị bệnh ung thư hoặc bệnh ác tính không?",
             "valueType": "Boolean",
             "canonicalUnit": null,
             "isRequired": true,
@@ -503,9 +563,9 @@
         },
         {
             "id": "00000000-0000-0000-0000-100000000032",
-            "name": "Bệnh thận mạn (suy thận cấp)",
+            "name": "Bệnh thận mạn hoặc suy thận cấp",
             "code": "CHRONIC-RENAL",
-            "description": "Bệnh nhân có bị bệnh thận mạn (suy thận cấp) không?",
+            "description": "Bệnh nhân có bị bệnh thận mạn hoặc suy thận cấp không?",
             "valueType": "Boolean",
             "canonicalUnit": null,
             "isRequired": true,
@@ -535,7 +595,7 @@
             "id": "00000000-0000-0000-0000-100000000035",
             "name": "Tràn dịch màng phổi",
             "code": "PLEURAL-EFFUSION",
-            "description": "Bệnh nhân có bị tràn dịch màng phổi không?",
+            "description": "Bệnh nhân có bị tràn dịch màng phổi (dịch tiết tăng neutro hoặc mủ màng phổi) không?",
             "valueType": "Boolean",
             "canonicalUnit": null,
             "isRequired": false,
@@ -555,7 +615,7 @@
             "id": "00000000-0000-0000-0000-100000000037",
             "name": "Điều trị thuốc ức chế miễn dịch",
             "code": "IMMUNOSUPPRESSIVE-DRUG-THERAPY",
-            "description": "Bệnh nhân có điều trị thuốc ức chế miễn dịch không?",
+            "description": "Bệnh nhân có đang điều trị với thuốc ức chế miễn dịch không?",
             "valueType": "Boolean",
             "canonicalUnit": null,
             "isRequired": true,
@@ -575,7 +635,7 @@
             "id": "00000000-0000-0000-0000-100000000039",
             "name": "Mắc bệnh tâm thần",
             "code": "MENTAL-ILLNESS",
-            "description": "Bệnh nhân có bị mắc bệnh tâm thần không?",
+            "description": "Bệnh nhân có đang bị mắc bệnh tâm thần không?",
             "valueType": "Boolean",
             "canonicalUnit": null,
             "isRequired": true,
@@ -683,9 +743,9 @@
         },
         {
             "id": "00000000-0000-0000-0000-100000000050",
-            "name": "Nguy cơ hít sặc dịch từ đường tiêu hóa / viêm phổi hít",
+            "name": "Nguy cơ hít sặc dịch từ đường tiêu hóa hoặc viêm phổi hít",
             "code": "ASPIRATION-RISKS",
-            "description": "Bệnh nhân có nguy cơ hít sặc dịch từ đường tiêu hóa không?",
+            "description": "Bệnh nhân có nguy cơ hít sặc dịch từ đường tiêu hóa hoặc viêm phổi hít không?",
             "valueType": "Boolean",
             "canonicalUnit": null,
             "isRequired": true,
@@ -712,7 +772,7 @@
             "id": "00000000-0000-0000-0000-100000000053",
             "name": "Creatine",
             "code": "CREATINE",
-            "description": "Critine máu của bệnh nhân",
+            "description": "Creatine máu của bệnh nhân",
             "valueType": "Numeric",
             "canonicalUnit": "umol/L",
             "isRequired": false,
@@ -784,7 +844,7 @@
             "id": "00000000-0000-0000-0000-100000000056",
             "name": "pH",
             "code": "PH",
-            "description": "pH bệnh nhân",
+            "description": "pH máu bệnh nhân",
             "valueType": "Numeric",
             "canonicalUnit": null,
             "isRequired": false,
