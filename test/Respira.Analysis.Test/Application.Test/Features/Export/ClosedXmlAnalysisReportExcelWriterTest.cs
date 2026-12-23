@@ -43,17 +43,17 @@ public class ClosedXmlAnalysisReportExcelWriterTest
         Assert.Equal("Mã bác sĩ", doctorSheet.Cell(1, 2).GetString());
         Assert.Equal(DoctorA.ToString(), doctorSheet.Cell(2, 2).GetString());
         Assert.Equal(DoctorB.ToString(), doctorSheet.Cell(3, 2).GetString());
-        Assert.Equal(6, doctorSheet.Cell(2, 3).GetDouble());
-        Assert.Equal(0.6666666666666666, doctorSheet.Cell(2, 8).GetDouble(), 10);
+        Assert.Equal(6, doctorSheet.Cell(2, 4).GetDouble());
+        Assert.Equal(0.6666666666666666, doctorSheet.Cell(2, 9).GetDouble(), 10);
         Assert.Equal("TỔNG CỘNG", doctorSheet.Cell(4, 2).GetString());
-        Assert.Equal(10, doctorSheet.Cell(4, 3).GetDouble());
-        Assert.Equal(4, doctorSheet.Cell(4, 4).GetDouble());
+        Assert.Equal(10, doctorSheet.Cell(4, 4).GetDouble());
+        Assert.Equal(4, doctorSheet.Cell(4, 5).GetDouble());
 
         var medicineSheet = workbook.Worksheet("Theo thuốc");
         Assert.Equal(3, medicineSheet.RowsUsed().Count() - 1);
-        Assert.Equal("Amoxicillin", medicineSheet.Cell(2, 4).GetString());
-        Assert.Equal("Penicillin", medicineSheet.Cell(2, 5).GetString());
-        Assert.Equal("Ceftriaxone", medicineSheet.Cell(3, 4).GetString());
+        Assert.Equal("Amoxicillin", medicineSheet.Cell(2, 5).GetString());
+        Assert.Equal("Penicillin", medicineSheet.Cell(2, 6).GetString());
+        Assert.Equal("Ceftriaxone", medicineSheet.Cell(3, 5).GetString());
     }
 
     [Fact]
@@ -231,27 +231,27 @@ public class ClosedXmlAnalysisReportExcelWriterTest
 
         Assert.Equal(1, doctorSheet.Cell(2, 1).GetDouble());
         Assert.Equal(DoctorA.ToString(), doctorSheet.Cell(2, 2).GetString());
-        Assert.Equal(6, doctorSheet.Cell(2, 3).GetDouble());
-        Assert.Equal(3, doctorSheet.Cell(2, 4).GetDouble());
-        Assert.Equal(2, doctorSheet.Cell(2, 5).GetDouble());
-        Assert.Equal(1, doctorSheet.Cell(2, 6).GetDouble());
-        Assert.Equal(0, doctorSheet.Cell(2, 7).GetDouble());
+        Assert.Equal(6, doctorSheet.Cell(2, 4).GetDouble());
+        Assert.Equal(3, doctorSheet.Cell(2, 5).GetDouble());
+        Assert.Equal(2, doctorSheet.Cell(2, 6).GetDouble());
+        Assert.Equal(1, doctorSheet.Cell(2, 7).GetDouble());
+        Assert.Equal(0, doctorSheet.Cell(2, 8).GetDouble());
 
         Assert.Equal(2, doctorSheet.Cell(3, 1).GetDouble());
         Assert.Equal(DoctorB.ToString(), doctorSheet.Cell(3, 2).GetString());
-        Assert.Equal(4, doctorSheet.Cell(3, 3).GetDouble());
-        Assert.Equal(1, doctorSheet.Cell(3, 4).GetDouble());
-        Assert.Equal(0, doctorSheet.Cell(3, 5).GetDouble());
+        Assert.Equal(4, doctorSheet.Cell(3, 4).GetDouble());
+        Assert.Equal(1, doctorSheet.Cell(3, 5).GetDouble());
         Assert.Equal(0, doctorSheet.Cell(3, 6).GetDouble());
-        Assert.Equal(1, doctorSheet.Cell(3, 7).GetDouble());
+        Assert.Equal(0, doctorSheet.Cell(3, 7).GetDouble());
+        Assert.Equal(1, doctorSheet.Cell(3, 8).GetDouble());
 
         Assert.Equal("TỔNG CỘNG", doctorSheet.Cell(4, 2).GetString());
-        Assert.Equal(10, doctorSheet.Cell(4, 3).GetDouble());
-        Assert.Equal(4, doctorSheet.Cell(4, 4).GetDouble());
-        Assert.Equal(2, doctorSheet.Cell(4, 5).GetDouble());
-        Assert.Equal(1, doctorSheet.Cell(4, 6).GetDouble());
+        Assert.Equal(10, doctorSheet.Cell(4, 4).GetDouble());
+        Assert.Equal(4, doctorSheet.Cell(4, 5).GetDouble());
+        Assert.Equal(2, doctorSheet.Cell(4, 6).GetDouble());
         Assert.Equal(1, doctorSheet.Cell(4, 7).GetDouble());
-        Assert.Equal(0.5, doctorSheet.Cell(4, 8).GetDouble());
+        Assert.Equal(1, doctorSheet.Cell(4, 8).GetDouble());
+        Assert.Equal(0.5, doctorSheet.Cell(4, 9).GetDouble());
     }
 
     [Fact]
@@ -261,41 +261,41 @@ public class ClosedXmlAnalysisReportExcelWriterTest
         var medicineSheet = workbook.Worksheet("Theo thuốc");
 
         Assert.Equal("STT", medicineSheet.Cell(1, 1).GetString());
-        Assert.Equal("Tên thuốc", medicineSheet.Cell(1, 4).GetString());
-        Assert.Equal("Phân loại", medicineSheet.Cell(1, 5).GetString());
+        Assert.Equal("Tên thuốc", medicineSheet.Cell(1, 5).GetString());
+        Assert.Equal("Phân loại", medicineSheet.Cell(1, 6).GetString());
 
         Assert.Equal(1, medicineSheet.Cell(2, 1).GetDouble());
         Assert.Equal(DoctorA.ToString(), medicineSheet.Cell(2, 2).GetString());
-        Assert.Equal(MedicineA.ToString(), medicineSheet.Cell(2, 3).GetString());
-        Assert.Equal("Amoxicillin", medicineSheet.Cell(2, 4).GetString());
-        Assert.Equal("Penicillin", medicineSheet.Cell(2, 5).GetString());
-        Assert.Equal(2, medicineSheet.Cell(2, 6).GetDouble());
+        Assert.Equal(MedicineA.ToString(), medicineSheet.Cell(2, 4).GetString());
+        Assert.Equal("Amoxicillin", medicineSheet.Cell(2, 5).GetString());
+        Assert.Equal("Penicillin", medicineSheet.Cell(2, 6).GetString());
         Assert.Equal(2, medicineSheet.Cell(2, 7).GetDouble());
-        Assert.Equal(0, medicineSheet.Cell(2, 8).GetDouble());
+        Assert.Equal(2, medicineSheet.Cell(2, 8).GetDouble());
         Assert.Equal(0, medicineSheet.Cell(2, 9).GetDouble());
-        Assert.Equal(1, medicineSheet.Cell(2, 10).GetDouble());
+        Assert.Equal(0, medicineSheet.Cell(2, 10).GetDouble());
+        Assert.Equal(1, medicineSheet.Cell(2, 11).GetDouble());
 
         Assert.Equal(2, medicineSheet.Cell(3, 1).GetDouble());
         Assert.Equal(DoctorA.ToString(), medicineSheet.Cell(3, 2).GetString());
-        Assert.Equal(MedicineB.ToString(), medicineSheet.Cell(3, 3).GetString());
-        Assert.Equal("Ceftriaxone", medicineSheet.Cell(3, 4).GetString());
-        Assert.Equal("Cephalosporin", medicineSheet.Cell(3, 5).GetString());
-        Assert.Equal(1, medicineSheet.Cell(3, 6).GetDouble());
-        Assert.Equal(0, medicineSheet.Cell(3, 7).GetDouble());
-        Assert.Equal(1, medicineSheet.Cell(3, 8).GetDouble());
-        Assert.Equal(0, medicineSheet.Cell(3, 9).GetDouble());
+        Assert.Equal(MedicineB.ToString(), medicineSheet.Cell(3, 4).GetString());
+        Assert.Equal("Ceftriaxone", medicineSheet.Cell(3, 5).GetString());
+        Assert.Equal("Cephalosporin", medicineSheet.Cell(3, 6).GetString());
+        Assert.Equal(1, medicineSheet.Cell(3, 7).GetDouble());
+        Assert.Equal(0, medicineSheet.Cell(3, 8).GetDouble());
+        Assert.Equal(1, medicineSheet.Cell(3, 9).GetDouble());
         Assert.Equal(0, medicineSheet.Cell(3, 10).GetDouble());
+        Assert.Equal(0, medicineSheet.Cell(3, 11).GetDouble());
 
         Assert.Equal(3, medicineSheet.Cell(4, 1).GetDouble());
         Assert.Equal(DoctorB.ToString(), medicineSheet.Cell(4, 2).GetString());
-        Assert.Equal(MedicineB.ToString(), medicineSheet.Cell(4, 3).GetString());
-        Assert.Equal("Ceftriaxone", medicineSheet.Cell(4, 4).GetString());
-        Assert.Equal("Cephalosporin", medicineSheet.Cell(4, 5).GetString());
-        Assert.Equal(1, medicineSheet.Cell(4, 6).GetDouble());
-        Assert.Equal(0, medicineSheet.Cell(4, 7).GetDouble());
+        Assert.Equal(MedicineB.ToString(), medicineSheet.Cell(4, 4).GetString());
+        Assert.Equal("Ceftriaxone", medicineSheet.Cell(4, 5).GetString());
+        Assert.Equal("Cephalosporin", medicineSheet.Cell(4, 6).GetString());
+        Assert.Equal(1, medicineSheet.Cell(4, 7).GetDouble());
         Assert.Equal(0, medicineSheet.Cell(4, 8).GetDouble());
-        Assert.Equal(1, medicineSheet.Cell(4, 9).GetDouble());
-        Assert.Equal(0, medicineSheet.Cell(4, 10).GetDouble());
+        Assert.Equal(0, medicineSheet.Cell(4, 9).GetDouble());
+        Assert.Equal(1, medicineSheet.Cell(4, 10).GetDouble());
+        Assert.Equal(0, medicineSheet.Cell(4, 11).GetDouble());
     }
 
     [Fact]
@@ -321,11 +321,11 @@ public class ClosedXmlAnalysisReportExcelWriterTest
         );
         Assert.Equal("#,##0", MetricCell(overview, "Tổng số phác đồ").Style.NumberFormat.Format);
 
-        Assert.Equal("0.0%", doctorSheet.Cell(2, 8).Style.NumberFormat.Format);
-        Assert.Equal("#,##0", doctorSheet.Cell(2, 3).Style.NumberFormat.Format);
+        Assert.Equal("0.0%", doctorSheet.Cell(2, 9).Style.NumberFormat.Format);
+        Assert.Equal("#,##0", doctorSheet.Cell(2, 4).Style.NumberFormat.Format);
 
-        Assert.Equal("0.0%", medicineSheet.Cell(2, 10).Style.NumberFormat.Format);
-        Assert.Equal("#,##0", medicineSheet.Cell(2, 6).Style.NumberFormat.Format);
+        Assert.Equal("0.0%", medicineSheet.Cell(2, 11).Style.NumberFormat.Format);
+        Assert.Equal("#,##0", medicineSheet.Cell(2, 7).Style.NumberFormat.Format);
     }
 
     [Fact]
@@ -360,8 +360,8 @@ public class ClosedXmlAnalysisReportExcelWriterTest
         Assert.False(double.IsNaN(pending));
 
         var doctorSheet = workbook.Worksheet("Theo bác sĩ");
-        Assert.Equal(0, doctorSheet.Cell(2, 8).GetDouble());
-        Assert.Equal(0, doctorSheet.Cell(3, 8).GetDouble());
+        Assert.Equal(0, doctorSheet.Cell(2, 9).GetDouble());
+        Assert.Equal(0, doctorSheet.Cell(3, 9).GetDouble());
     }
 
     [Fact]
@@ -373,7 +373,7 @@ public class ClosedXmlAnalysisReportExcelWriterTest
         var medicineSheet = workbook.Worksheet("Theo thuốc");
 
         Assert.Equal("STT", medicineSheet.Cell(1, 1).GetString());
-        Assert.Equal("Tên thuốc", medicineSheet.Cell(1, 4).GetString());
+        Assert.Equal("Tên thuốc", medicineSheet.Cell(1, 5).GetString());
         Assert.Equal("Không có dữ liệu", medicineSheet.Cell(2, 1).GetString());
         Assert.Equal(2, medicineSheet.LastRowUsed()!.RowNumber());
     }
