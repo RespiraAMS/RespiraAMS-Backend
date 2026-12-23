@@ -394,20 +394,14 @@
                     "resultType": "Boolean",
                     "left": {
                         "resultType": "Boolean",
-                        "operand": {
-                            "resultType": "Boolean",
-                            "variable": {
-                                "id": "00000000-0000-0000-0000-100000000020"
-                            }
+                        "variable": {
+                            "id": "00000000-0000-0000-0000-100000000020"
                         }
                     },
                     "right": {
                         "resultType": "Boolean",
-                        "operand": {
-                            "resultType": "Boolean",
-                            "variable": {
-                                "id": "00000000-0000-0000-0000-100000000023"
-                            }
+                        "variable": {
+                            "id": "00000000-0000-0000-0000-100000000023"
                         }
                     },
                     "operator": "AND"
@@ -454,20 +448,14 @@
                     "resultType": "Boolean",
                     "left": {
                         "resultType": "Boolean",
-                        "operand": {
-                            "resultType": "Boolean",
-                            "variable": {
-                                "id": "00000000-0000-0000-0000-100000000020"
-                            }
+                        "variable": {
+                            "id": "00000000-0000-0000-0000-100000000020"
                         }
                     },
                     "right": {
                         "resultType": "Boolean",
-                        "operand": {
-                            "resultType": "Boolean",
-                            "variable": {
-                                "id": "00000000-0000-0000-0000-100000000023"
-                            }
+                        "variable": {
+                            "id": "00000000-0000-0000-0000-100000000023"
                         }
                     },
                     "operator": "AND"
