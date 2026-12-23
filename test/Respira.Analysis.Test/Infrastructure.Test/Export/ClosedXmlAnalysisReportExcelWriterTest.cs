@@ -73,11 +73,11 @@ public class ClosedXmlAnalysisReportExcelWriterTest
 
         var medicineSheet = workbook.Worksheet("Theo thuốc");
         Assert.Equal(DoctorA.ToString(), medicineSheet.Cell(2, 2).GetString());
-        Assert.Equal("Cefixime", medicineSheet.Cell(2, 4).GetString());
+        Assert.Equal("Cefixime", medicineSheet.Cell(2, 5).GetString());
         Assert.Equal(DoctorB.ToString(), medicineSheet.Cell(3, 2).GetString());
-        Assert.Equal("Augmentin", medicineSheet.Cell(3, 4).GetString());
+        Assert.Equal("Augmentin", medicineSheet.Cell(3, 5).GetString());
         Assert.Equal(DoctorB.ToString(), medicineSheet.Cell(4, 2).GetString());
-        Assert.Equal("Zithromax", medicineSheet.Cell(4, 4).GetString());
+        Assert.Equal("Zithromax", medicineSheet.Cell(4, 5).GetString());
     }
 
     [Fact]
