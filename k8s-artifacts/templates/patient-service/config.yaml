@@ -1,0 +1,26 @@
+---
+apiVersion: "v1"
+kind: "ConfigMap"
+metadata:
+  name: "patient-service-config"
+  labels:
+    app.kubernetes.io/name: "{{ .Chart.Name }}"
+    app.kubernetes.io/component: "patient-service"
+    app.kubernetes.io/instance: "{{ .Release.Name }}"
+data:
+  OTEL_DOTNET_EXPERIMENTAL_OTLP_RETRY: "{{ .Values.config.patient_service.OTEL_DOTNET_EXPERIMENTAL_OTLP_RETRY }}"
+  ASPNETCORE_FORWARDEDHEADERS_ENABLED: "{{ .Values.config.patient_service.ASPNETCORE_FORWARDEDHEADERS_ENABLED }}"
+  HTTP_PORTS: "{{ .Values.parameters.patient_service.port_http | int | toString }}"
+  PATIENTDB_HOST: "{{ .Values.config.patient_service.PATIENTDB_HOST }}"
+  PATIENTDB_PORT: "{{ .Values.config.patient_service.PATIENTDB_PORT }}"
+  PATIENTDB_USERNAME: "{{ .Values.config.patient_service.PATIENTDB_USERNAME }}"
+  PATIENTDB_JDBCCONNECTIONSTRING: "{{ .Values.config.patient_service.PATIENTDB_JDBCCONNECTIONSTRING }}"
+  PATIENTDB_DATABASENAME: "{{ .Values.config.patient_service.PATIENTDB_DATABASENAME }}"
+  CACHE_HOST: "{{ .Values.config.patient_service.CACHE_HOST }}"
+  CACHE_PORT: "{{ .Values.config.patient_service.CACHE_PORT }}"
+  RABBITMQ_HOST: "{{ .Values.config.patient_service.RABBITMQ_HOST }}"
+  RABBITMQ_PORT: "{{ .Values.config.patient_service.RABBITMQ_PORT }}"
+  RABBITMQ_USERNAME: "{{ .Values.config.patient_service.RABBITMQ_USERNAME }}"
+  GATEWAY_HTTP: "http://gateway-service:{{ .Values.parameters.gateway.port_http }}"
+  services__gateway__http__0: "http://gateway-service:{{ .Values.parameters.gateway.port_http }}"
+  GATEWAY_HTTPS: "https://gateway-service:{{ .Values.parameters.gateway.port_http }}"

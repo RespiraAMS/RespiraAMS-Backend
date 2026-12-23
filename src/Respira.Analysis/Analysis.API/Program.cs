@@ -2,14 +2,15 @@ using System.Text;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
+using Respira.Analysis.API.Auditing;
 using Respira.Analysis.Application.Contracts;
 using Respira.Analysis.Application.Features.Commands.Create;
 using Respira.Analysis.Infrastructure.Data;
 using Respira.Analysis.Infrastructure.Extensions;
-using Respira.Analysis.API.Auditing;
 using Respira.ServiceDefaults.Auditing;
 using Respira.ServiceDefaults.Contracts.Messages.Audit;
 using Respira.ServiceDefaults.Contracts.Messages.Patients;
+using Respira.ServiceDefaults.Contracts.Messages.Doctors;
 using Respira.ServiceDefaults.Extensions;
 using Wolverine;
 using Wolverine.Postgresql;
@@ -22,7 +23,8 @@ builder.Services.AddControllers();
 builder.Services.AddApiVersion();
 builder.Services.AddCustomErrorHandling();
 
-var jwtSecret = builder.Configuration["Jwt:Secret"]
+var jwtSecret =
+    builder.Configuration["Jwt:Secret"]
     ?? throw new InvalidOperationException("Jwt:Secret is not configured");
 var jwtIssuer = builder.Configuration["Jwt:Issuer"] ?? "Respira";
 var jwtAudience = builder.Configuration["Jwt:Audience"] ?? "Respira";
@@ -53,9 +55,11 @@ builder.Services.AddAuditLogging();
 builder.Services.AddScoped<IAuditEventPublisher, AnalysisAuditEventPublisher>();
 builder.Services.AddHostedService<AuditOutboxForwarder<AnalysisDbContext>>();
 
-var analysisConnection = builder.Configuration.GetConnectionString("analysisdb")
+var analysisConnection =
+    builder.Configuration.GetConnectionString("analysisdb")
     ?? throw new InvalidOperationException("Connection string 'analysisdb' is not configured");
-var rabbitMqConnection = builder.Configuration.GetConnectionString("rabbitmq")
+var rabbitMqConnection =
+    builder.Configuration.GetConnectionString("rabbitmq")
     ?? throw new InvalidOperationException("Connection string 'rabbitmq' is not configured");
 
 builder.Host.UseWolverine(options =>
@@ -65,8 +69,12 @@ builder.Host.UseWolverine(options =>
     options.CodeGeneration.AlwaysUseServiceLocationFor<IAnalysisDbContext>();
     options.PersistMessagesWithPostgresql(analysisConnection);
     options.UseRabbitMq(rabbitMqConnection).AutoProvision();
-    options.PublishMessage<GetPatientsByDoctorQuery>()
+    options
+        .PublishMessage<GetPatientsByDoctorQuery>()
         .ToRabbitQueue("respira.patient.analysis.queries");
+    options
+        .PublishMessage<GetDoctorFullNamesByAccountIdsQuery>()
+        .ToRabbitQueue("respira.doctor.queries");
     options.PublishMessage<AuditEvent>().ToRabbitQueue(AuditQueues.Events);
 });
 

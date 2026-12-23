@@ -1,0 +1,28 @@
+---
+apiVersion: "v1"
+kind: "ConfigMap"
+metadata:
+  name: "analysis-service-config"
+  labels:
+    app.kubernetes.io/name: "{{ .Chart.Name }}"
+    app.kubernetes.io/component: "analysis-service"
+    app.kubernetes.io/instance: "{{ .Release.Name }}"
+data:
+  OTEL_DOTNET_EXPERIMENTAL_OTLP_RETRY: "{{ .Values.config.analysis_service.OTEL_DOTNET_EXPERIMENTAL_OTLP_RETRY }}"
+  ASPNETCORE_FORWARDEDHEADERS_ENABLED: "{{ .Values.config.analysis_service.ASPNETCORE_FORWARDEDHEADERS_ENABLED }}"
+  HTTP_PORTS: "{{ .Values.parameters.analysis_service.port_http | int | toString }}"
+  ANALYSISDB_HOST: "{{ .Values.config.analysis_service.ANALYSISDB_HOST }}"
+  ANALYSISDB_PORT: "{{ .Values.config.analysis_service.ANALYSISDB_PORT }}"
+  ANALYSISDB_USERNAME: "{{ .Values.config.analysis_service.ANALYSISDB_USERNAME }}"
+  ANALYSISDB_JDBCCONNECTIONSTRING: "{{ .Values.config.analysis_service.ANALYSISDB_JDBCCONNECTIONSTRING }}"
+  ANALYSISDB_DATABASENAME: "{{ .Values.config.analysis_service.ANALYSISDB_DATABASENAME }}"
+  RABBITMQ_HOST: "{{ .Values.config.analysis_service.RABBITMQ_HOST }}"
+  RABBITMQ_PORT: "{{ .Values.config.analysis_service.RABBITMQ_PORT }}"
+  RABBITMQ_USERNAME: "{{ .Values.config.analysis_service.RABBITMQ_USERNAME }}"
+  Jwt__AccessTokenExpires: "{{ .Values.config.analysis_service.Jwt__AccessTokenExpires }}"
+  Jwt__Audience: "{{ .Values.config.analysis_service.Jwt__Audience }}"
+  Jwt__Issuer: "{{ .Values.config.analysis_service.Jwt__Issuer }}"
+  Jwt__RefreshTokenExpires: "{{ .Values.config.analysis_service.Jwt__RefreshTokenExpires }}"
+  GATEWAY_HTTP: "http://gateway-service:{{ .Values.parameters.gateway.port_http }}"
+  services__gateway__http__0: "http://gateway-service:{{ .Values.parameters.gateway.port_http }}"
+  GATEWAY_HTTPS: "https://gateway-service:{{ .Values.parameters.gateway.port_http }}"

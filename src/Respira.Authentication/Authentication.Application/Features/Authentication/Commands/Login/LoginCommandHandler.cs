@@ -8,6 +8,7 @@ using Respira.Authentication.Domain.Entities;
 using Respira.Authentication.Domain.Enums;
 using Respira.ServiceDefaults.Contracts.CQRS;
 using Respira.ServiceDefaults.Contracts.Messages.Audit;
+using Respira.ServiceDefaults.Contracts.Messages.Doctors;
 using Respira.ServiceDefaults.Contracts.Results;
 using Wolverine;
 
@@ -97,7 +98,14 @@ namespace Respira.Authentication.Application.Features.Authentication.Commands.Lo
                 );
             }
 
-            var accessToken = jwtService.GenerateAccessToken(account);
+            var doctorProfile = await bus.InvokeAsync<Result<DoctorFullNameResult>>(
+                new GetDoctorFullNameByAccountIdQuery { AccountId = account.Id },
+                cancellationToken
+            );
+            var fullName = doctorProfile.IsSuccess()
+                ? doctorProfile.Data?.FullName ?? string.Empty
+                : string.Empty;
+            var accessToken = jwtService.GenerateAccessToken(account, fullName);
             var refreshToken = await jwtService.GenerateRefreshTokenAsync(account);
 
             await bus.PublishAsync(

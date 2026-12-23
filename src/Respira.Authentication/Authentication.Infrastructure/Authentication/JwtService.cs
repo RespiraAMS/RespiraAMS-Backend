@@ -21,7 +21,7 @@ namespace Respira.Authentication.Infrastructure.Authentication
         private readonly IAuthDbContext _authDbContext = authDbContext;
         private readonly IHashService _hashService = hashService;
 
-        public string GenerateAccessToken(Account account)
+        public string GenerateAccessToken(Account account, string fullName = "")
         {
             var expirationDate = DateTimeOffset.UtcNow.AddMinutes(_jwtOption.AccessTokenExpires);
 
@@ -30,6 +30,7 @@ namespace Respira.Authentication.Infrastructure.Authentication
                 new(JwtRegisteredClaimNames.Sub, account.Id.ToString()),
                 new(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString()),
                 new(JwtRegisteredClaimNames.Email, account.Email),
+                new("fullName", fullName),
                 new(ClaimTypes.NameIdentifier, account.Id.ToString()),
                 new(ClaimTypes.Email, account.Email),
                 new(ClaimTypes.Role, account.Role.ToString()),

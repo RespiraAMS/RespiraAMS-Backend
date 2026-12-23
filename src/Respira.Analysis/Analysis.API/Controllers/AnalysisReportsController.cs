@@ -156,6 +156,7 @@ public sealed class AnalysisReportsController(IMessageBus bus) : ControllerBase
             {
                 AnalysisId = analysisId,
                 RequiredDoctorId = requiredDoctorId,
+                FullName = User.FindFirstValue("fullName") ?? string.Empty,
             },
             cancellationToken
         );

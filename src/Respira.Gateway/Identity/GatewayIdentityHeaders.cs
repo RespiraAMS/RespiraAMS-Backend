@@ -1,5 +1,6 @@
 using System.Net.Http.Headers;
 using System.Security.Claims;
+using System.Text;
 
 namespace Respira.Gateway.Identity
 {
@@ -15,6 +16,7 @@ namespace Respira.Gateway.Identity
     {
         public const string IdHeader = "X-ID";
         public const string EmailHeader = "X-Email";
+        public const string FullNameHeader = "X-FullName";
         public const string RoleHeader = "X-Role";
 
         /// <summary>
@@ -38,6 +40,7 @@ namespace Respira.Gateway.Identity
             var userId =
                 user.FindFirstValue(ClaimTypes.NameIdentifier) ?? user.FindFirstValue("sub");
             var email = user.FindFirstValue(ClaimTypes.Email) ?? user.FindFirstValue("email");
+            var fullName = user.FindFirstValue("fullName");
             var roles = user.FindAll(ClaimTypes.Role)
                 .Select(static claim => claim.Value)
                 .Where(static role => !string.IsNullOrWhiteSpace(role))
@@ -63,6 +66,15 @@ namespace Respira.Gateway.Identity
                 headers.TryAddWithoutValidation(EmailHeader, email);
             }
 
+            if (!string.IsNullOrWhiteSpace(fullName))
+            {
+                var encodedFullName = Convert.ToBase64String(Encoding.UTF8.GetBytes(fullName))
+                    .TrimEnd('=')
+                    .Replace('+', '-')
+                    .Replace('/', '_');
+                headers.TryAddWithoutValidation(FullNameHeader, encodedFullName);
+            }
+
             if (roles.Length > 0)
             {
                 // ClaimsPropagationMiddleware splits the value on commas, so a
@@ -79,6 +91,7 @@ namespace Respira.Gateway.Identity
 
             headers.Remove(IdHeader);
             headers.Remove(EmailHeader);
+            headers.Remove(FullNameHeader);
             headers.Remove(RoleHeader);
         }
     }

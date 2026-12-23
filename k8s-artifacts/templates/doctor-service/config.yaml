@@ -1,0 +1,26 @@
+---
+apiVersion: "v1"
+kind: "ConfigMap"
+metadata:
+  name: "doctor-service-config"
+  labels:
+    app.kubernetes.io/name: "{{ .Chart.Name }}"
+    app.kubernetes.io/component: "doctor-service"
+    app.kubernetes.io/instance: "{{ .Release.Name }}"
+data:
+  OTEL_DOTNET_EXPERIMENTAL_OTLP_RETRY: "{{ .Values.config.doctor_service.OTEL_DOTNET_EXPERIMENTAL_OTLP_RETRY }}"
+  ASPNETCORE_FORWARDEDHEADERS_ENABLED: "{{ .Values.config.doctor_service.ASPNETCORE_FORWARDEDHEADERS_ENABLED }}"
+  HTTP_PORTS: "{{ .Values.parameters.doctor_service.port_http | int | toString }}"
+  DOCTORDB_HOST: "{{ .Values.config.doctor_service.DOCTORDB_HOST }}"
+  DOCTORDB_PORT: "{{ .Values.config.doctor_service.DOCTORDB_PORT }}"
+  DOCTORDB_USERNAME: "{{ .Values.config.doctor_service.DOCTORDB_USERNAME }}"
+  DOCTORDB_JDBCCONNECTIONSTRING: "{{ .Values.config.doctor_service.DOCTORDB_JDBCCONNECTIONSTRING }}"
+  DOCTORDB_DATABASENAME: "{{ .Values.config.doctor_service.DOCTORDB_DATABASENAME }}"
+  RABBITMQ_HOST: "{{ .Values.config.doctor_service.RABBITMQ_HOST }}"
+  RABBITMQ_PORT: "{{ .Values.config.doctor_service.RABBITMQ_PORT }}"
+  RABBITMQ_USERNAME: "{{ .Values.config.doctor_service.RABBITMQ_USERNAME }}"
+  CACHE_HOST: "{{ .Values.config.doctor_service.CACHE_HOST }}"
+  CACHE_PORT: "{{ .Values.config.doctor_service.CACHE_PORT }}"
+  GATEWAY_HTTP: "http://gateway-service:{{ .Values.parameters.gateway.port_http }}"
+  services__gateway__http__0: "http://gateway-service:{{ .Values.parameters.gateway.port_http }}"
+  GATEWAY_HTTPS: "https://gateway-service:{{ .Values.parameters.gateway.port_http }}"

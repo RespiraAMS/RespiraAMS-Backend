@@ -6,4 +6,10 @@ namespace Respira.Analysis.Application.Contracts.Export;
 public interface IAnalysisReportExcelWriter
 {
     byte[] Write(AnalysisReportResult report);
+
+    byte[] Write(
+        AnalysisReportResult report,
+        string fullName,
+        IReadOnlyDictionary<Guid, string>? doctorNames
+    ) => Write(report);
 }

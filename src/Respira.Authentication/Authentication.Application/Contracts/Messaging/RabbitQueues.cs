@@ -14,5 +14,8 @@ namespace Respira.Authentication.Application.Contracts.Messaging
 
         /// <summary>Queue this service listens on for account lookup queries.</summary>
         public const string AuthQueries = "respira.auth.queries";
+
+        /// <summary>Queries sent by Auth to the Doctor service.</summary>
+        public const string DoctorQueries = "respira.doctor.queries";
     }
 }

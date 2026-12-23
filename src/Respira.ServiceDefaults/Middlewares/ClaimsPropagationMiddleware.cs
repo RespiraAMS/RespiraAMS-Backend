@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using System.Text;
 using Microsoft.AspNetCore.Http;
 
 namespace Respira.ServiceDefaults.Middlewares
@@ -35,10 +36,36 @@ namespace Respira.ServiceDefaults.Middlewares
             if (!string.IsNullOrWhiteSpace(email))
                 claims.Add(new Claim(ClaimTypes.Email, email));
 
+            var fullName = context.Request.Headers["X-FullName"].FirstOrDefault();
+            if (!string.IsNullOrWhiteSpace(fullName))
+            {
+                var decodedFullName = TryDecodeBase64UrlUtf8(fullName);
+                if (decodedFullName is not null)
+                    claims.Add(new Claim("fullName", decodedFullName));
+            }
+
             if (claims.Count > 0)
                 context.User = new ClaimsPrincipal(new ClaimsIdentity(claims, "Bearer"));
 
             await next(context);
+        }
+
+        private static string? TryDecodeBase64UrlUtf8(string value)
+        {
+            try
+            {
+                var base64 = value.Replace('-', '+').Replace('_', '/');
+                base64 = base64.PadRight(base64.Length + ((4 - base64.Length % 4) % 4), '=');
+                return new UTF8Encoding(false, true).GetString(Convert.FromBase64String(base64));
+            }
+            catch (FormatException)
+            {
+                return null;
+            }
+            catch (DecoderFallbackException)
+            {
+                return null;
+            }
         }
     }
 }

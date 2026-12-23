@@ -22,20 +22,26 @@ public sealed class ClosedXmlAnalysisReportExcelWriter : IAnalysisReportExcelWri
 
     private static readonly TimeZoneInfo ReportTimeZone = ResolveReportTimeZone();
 
-    public byte[] Write(AnalysisReportResult report)
+    public byte[] Write(AnalysisReportResult report) => Write(report, string.Empty, null);
+
+    public byte[] Write(
+        AnalysisReportResult report,
+        string fullName,
+        IReadOnlyDictionary<Guid, string>? doctorNames
+    )
     {
         using var workbook = new XLWorkbook();
 
-        WriteOverviewSheet(workbook, report);
-        WriteDoctorSheet(workbook, report);
-        WriteMedicineSheet(workbook, report);
+        WriteOverviewSheet(workbook, report, fullName);
+        WriteDoctorSheet(workbook, report, doctorNames ?? new Dictionary<Guid, string>());
+        WriteMedicineSheet(workbook, report, doctorNames ?? new Dictionary<Guid, string>());
 
         using var stream = new MemoryStream();
         workbook.SaveAs(stream);
         return stream.ToArray();
     }
 
-    private static void WriteOverviewSheet(XLWorkbook workbook, AnalysisReportResult report)
+    private static void WriteOverviewSheet(XLWorkbook workbook, AnalysisReportResult report, string fullName)
     {
         var sheet = workbook.Worksheets.Add(OverviewSheetName);
 
@@ -67,6 +73,7 @@ public sealed class ClosedXmlAnalysisReportExcelWriter : IAnalysisReportExcelWri
             "Thời điểm xuất",
             TimeZoneInfo.ConvertTime(DateTimeOffset.UtcNow, ReportTimeZone).ToString(DateTimeFormat)
         );
+        WriteMetadata(sheet, 6, "Người xuất", fullName);
 
         var header = sheet.Range(7, 1, 7, 4);
         header.Cell(1, 1).Value = "Chỉ số";
@@ -161,7 +168,11 @@ public sealed class ClosedXmlAnalysisReportExcelWriter : IAnalysisReportExcelWri
         sheet.Style.Font.FontSize = 11;
     }
 
-    private static void WriteDoctorSheet(XLWorkbook workbook, AnalysisReportResult report)
+    private static void WriteDoctorSheet(
+        XLWorkbook workbook,
+        AnalysisReportResult report,
+        IReadOnlyDictionary<Guid, string> doctorNames
+    )
     {
         var sheet = workbook.Worksheets.Add(DoctorSheetName);
 
@@ -169,6 +180,7 @@ public sealed class ClosedXmlAnalysisReportExcelWriter : IAnalysisReportExcelWri
         [
             "STT",
             "Mã bác sĩ",
+            "Họ tên bác sĩ",
             "Tổng bệnh nhân",
             "Tổng phác đồ",
             "Tuân thủ",
@@ -189,21 +201,22 @@ public sealed class ClosedXmlAnalysisReportExcelWriter : IAnalysisReportExcelWri
         {
             sheet.Cell(row, 1).Value = row - 1;
             sheet.Cell(row, 2).Value = doctor.DoctorId.ToString();
-            WriteInteger(sheet.Cell(row, 3), doctor.TotalPatients);
-            WriteInteger(sheet.Cell(row, 4), doctor.TotalTreatmentPlans);
-            WriteInteger(sheet.Cell(row, 5), doctor.TotalAdherentPlans);
-            WriteInteger(sheet.Cell(row, 6), doctor.TotalNonAdherentPlans);
-            WriteInteger(sheet.Cell(row, 7), doctor.TotalPendingReviewPlans);
+            sheet.Cell(row, 3).Value = doctorNames.GetValueOrDefault(doctor.DoctorId, string.Empty);
+            WriteInteger(sheet.Cell(row, 4), doctor.TotalPatients);
+            WriteInteger(sheet.Cell(row, 5), doctor.TotalTreatmentPlans);
+            WriteInteger(sheet.Cell(row, 6), doctor.TotalAdherentPlans);
+            WriteInteger(sheet.Cell(row, 7), doctor.TotalNonAdherentPlans);
+            WriteInteger(sheet.Cell(row, 8), doctor.TotalPendingReviewPlans);
             WritePercent(
-                sheet.Cell(row, 8),
+                sheet.Cell(row, 9),
                 SafeRate(doctor.TotalAdherentPlans, doctor.TotalTreatmentPlans)
             );
             WritePercent(
-                sheet.Cell(row, 9),
+                sheet.Cell(row, 10),
                 SafeRate(doctor.TotalNonAdherentPlans, doctor.TotalTreatmentPlans)
             );
             WritePercent(
-                sheet.Cell(row, 10),
+                sheet.Cell(row, 11),
                 SafeRate(doctor.TotalPendingReviewPlans, doctor.TotalTreatmentPlans)
             );
             row++;
@@ -221,7 +234,11 @@ public sealed class ClosedXmlAnalysisReportExcelWriter : IAnalysisReportExcelWri
         FinishSheet(sheet, row, headers.Length, doctors.Count == 0 ? 1 : row - 1);
     }
 
-    private static void WriteMedicineSheet(XLWorkbook workbook, AnalysisReportResult report)
+    private static void WriteMedicineSheet(
+        XLWorkbook workbook,
+        AnalysisReportResult report,
+        IReadOnlyDictionary<Guid, string> doctorNames
+    )
     {
         var sheet = workbook.Worksheets.Add(MedicineSheetName);
 
@@ -229,6 +246,7 @@ public sealed class ClosedXmlAnalysisReportExcelWriter : IAnalysisReportExcelWri
         [
             "STT",
             "Mã bác sĩ",
+            "Họ tên bác sĩ",
             "Mã thuốc",
             "Tên thuốc",
             "Phân loại",
@@ -257,15 +275,16 @@ public sealed class ClosedXmlAnalysisReportExcelWriter : IAnalysisReportExcelWri
         {
             sheet.Cell(row, 1).Value = index++;
             sheet.Cell(row, 2).Value = doctorId.ToString();
-            sheet.Cell(row, 3).Value = medicine.MedicineId.ToString();
-            sheet.Cell(row, 4).Value = medicine.Name;
-            sheet.Cell(row, 5).Value = medicine.Classification;
-            WriteInteger(sheet.Cell(row, 6), medicine.TotalTreatmentPlans);
-            WriteInteger(sheet.Cell(row, 7), medicine.TotalAdherentPlans);
-            WriteInteger(sheet.Cell(row, 8), medicine.TotalNonAdherentPlans);
-            WriteInteger(sheet.Cell(row, 9), medicine.TotalPendingReviewPlans);
+            sheet.Cell(row, 3).Value = doctorNames.GetValueOrDefault(doctorId, string.Empty);
+            sheet.Cell(row, 4).Value = medicine.MedicineId.ToString();
+            sheet.Cell(row, 5).Value = medicine.Name;
+            sheet.Cell(row, 6).Value = medicine.Classification;
+            WriteInteger(sheet.Cell(row, 7), medicine.TotalTreatmentPlans);
+            WriteInteger(sheet.Cell(row, 8), medicine.TotalAdherentPlans);
+            WriteInteger(sheet.Cell(row, 9), medicine.TotalNonAdherentPlans);
+            WriteInteger(sheet.Cell(row, 10), medicine.TotalPendingReviewPlans);
             WritePercent(
-                sheet.Cell(row, 10),
+                sheet.Cell(row, 11),
                 SafeRate(medicine.TotalAdherentPlans, medicine.TotalTreatmentPlans)
             );
             row++;
@@ -361,16 +380,16 @@ public sealed class ClosedXmlAnalysisReportExcelWriter : IAnalysisReportExcelWri
 
         sheet.Cell(row, 1).Value = string.Empty;
         sheet.Cell(row, 2).Value = "TỔNG CỘNG";
-        WriteInteger(sheet.Cell(row, 3), totalPatients);
-        WriteInteger(sheet.Cell(row, 4), totalPlans);
-        WriteInteger(sheet.Cell(row, 5), totalAdherent);
-        WriteInteger(sheet.Cell(row, 6), totalNonAdherent);
-        WriteInteger(sheet.Cell(row, 7), totalPending);
-        WritePercent(sheet.Cell(row, 8), SafeRate(totalAdherent, totalPlans));
-        WritePercent(sheet.Cell(row, 9), SafeRate(totalNonAdherent, totalPlans));
-        WritePercent(sheet.Cell(row, 10), SafeRate(totalPending, totalPlans));
+        WriteInteger(sheet.Cell(row, 4), totalPatients);
+        WriteInteger(sheet.Cell(row, 5), totalPlans);
+        WriteInteger(sheet.Cell(row, 6), totalAdherent);
+        WriteInteger(sheet.Cell(row, 7), totalNonAdherent);
+        WriteInteger(sheet.Cell(row, 8), totalPending);
+        WritePercent(sheet.Cell(row, 9), SafeRate(totalAdherent, totalPlans));
+        WritePercent(sheet.Cell(row, 10), SafeRate(totalNonAdherent, totalPlans));
+        WritePercent(sheet.Cell(row, 11), SafeRate(totalPending, totalPlans));
 
-        var totalRow = sheet.Range(row, 1, row, 10);
+        var totalRow = sheet.Range(row, 1, row, 11);
         totalRow.Style.Font.Bold = true;
         totalRow.Style.Fill.BackgroundColor = TotalFill;
         ApplyBorder(totalRow);

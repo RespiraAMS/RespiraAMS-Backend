@@ -3,12 +3,15 @@ using Respira.Analysis.Application.Contracts.Export;
 using Respira.Analysis.Application.Features.Shared;
 using Respira.ServiceDefaults.Contracts.CQRS;
 using Respira.ServiceDefaults.Contracts.Results;
+using Respira.ServiceDefaults.Contracts.Messages.Doctors;
+using Wolverine;
 
 namespace Respira.Analysis.Application.Features.Queries.ExportAnalysisReportExcel;
 
 public sealed class ExportAnalysisReportExcelQueryHandler(
     IAnalysisDbContext context,
-    IAnalysisReportExcelWriter writer
+    IAnalysisReportExcelWriter writer,
+    IMessageBus? bus = null
 ) : IQueryHandler<ExportAnalysisReportExcelQuery, Result<AnalysisReportExcelFile>>
 {
     public const string ExcelContentType =
@@ -34,7 +37,23 @@ public sealed class ExportAnalysisReportExcelQueryHandler(
         try
         {
             var report = reportResult.Data;
-            var content = writer.Write(report);
+            IReadOnlyDictionary<Guid, string> doctorNames = new Dictionary<Guid, string>();
+            var doctorIds = report.Doctors.Select(doctor => doctor.DoctorId).Distinct().ToArray();
+            if (bus is not null && doctorIds.Length > 0)
+            {
+                var doctorNamesResult = await bus.InvokeAsync<Result<List<DoctorFullNameItem>>>(
+                    new GetDoctorFullNamesByAccountIdsQuery { AccountIds = doctorIds },
+                    cancellationToken
+                );
+                if (doctorNamesResult.IsSuccess() && doctorNamesResult.Data is not null)
+                {
+                    doctorNames = doctorNamesResult.Data.ToDictionary(
+                        item => item.AccountId,
+                        item => item.FullName
+                    );
+                }
+            }
+            var content = writer.Write(report, query.FullName, doctorNames);
             var fileName = BuildFileName(report.AnalysisId);
 
             return Result<AnalysisReportExcelFile>.Success(

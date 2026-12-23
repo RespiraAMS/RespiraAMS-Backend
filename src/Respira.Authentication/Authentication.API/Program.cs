@@ -20,6 +20,7 @@ using Respira.Authentication.Application.Features.Authentication.Queries.GetList
 using Respira.Authentication.Infrastructure.Extensions;
 using Respira.Authentication.Infrastructure.Persistence;
 using Respira.ServiceDefaults.Contracts.Messages.Audit;
+using Respira.ServiceDefaults.Contracts.Messages.Doctors;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -92,6 +93,9 @@ builder.Host.UseWolverine(options =>
 
     // Inbound: account lookups requested by other microservices (e.g. Doctor search).
     options.ListenToRabbitQueue(RabbitQueues.AuthQueries);
+
+    // Outbound: read the doctor's display name while issuing an access token.
+    options.PublishMessage<GetDoctorFullNameByAccountIdQuery>().ToRabbitQueue(RabbitQueues.DoctorQueries);
 
     // Outbound: saga progress events, all routed to the saga's inbox queue.
     options
