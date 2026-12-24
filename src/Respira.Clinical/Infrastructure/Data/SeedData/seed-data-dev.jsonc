@@ -2691,7 +2691,7 @@
     "pathogens": [
         {
             "id": "00000000-0000-0000-0000-500000000001",
-            "name": "Streptococcus pneumoniae",
+            "name": "Penicillin-nonsusceptible Streptococcus pneumoniae",
             "description": "Most common bacterial cause of community-acquired pneumonia",
             "isAtypical": false,
             "riskFactors": [
@@ -2774,6 +2774,13 @@
                     "criterionId": "00000000-0000-0000-0000-400000000039"
                 }
             ]
+        },
+        {
+            "id": "00000000-0000-0000-0000-500000000003",
+            "name": "Staphylococcus aureus",
+            "description": "Common in structural lung disease or post-viral infection",
+            "isAtypical": false,
+            "riskFactors": []
         },
         {
             "id": "00000000-0000-0000-0000-500000000004",
@@ -2904,22 +2911,18 @@
             ]
         },
         {
-            "id": "00000000-0000-0000-0000-500000000003",
-            "name": "Staphylococcus aureus",
-            "description": "Common in structural lung disease or post-viral infection",
-            "isAtypical": false
-        },
-        {
             "id": "00000000-0000-0000-0000-500000000008",
             "name": "Vi khuẩn kỵ khí",
             "description": "Associated with aspiration pneumonia",
-            "isAtypical": false
+            "isAtypical": false,
+            "riskFactors": []
         },
         {
             "id": "00000000-0000-0000-0000-500000000009",
             "name": "Burkholderia pseudomallei",
             "description": "Burkholderia pseudomallei là một loại trực khuẩn Gram âm sống trong bùn đất và nước ô nhiễm, là tác nhân gây ra bệnh Whitmore (Melioidosis) nguy hiểm",
-            "isAtypical": false
+            "isAtypical": false,
+            "riskFactors": []
         },
         {
             "id": "00000000-0000-0000-0000-500000000010",
@@ -2937,14 +2940,14 @@
         },
         {
             "id": "00000000-0000-0000-0000-500000000012",
-            "name": "Chlamydia pneumoniae",
+            "name": "Chlamydophila pneumoniae",
             "description": "Atypical pathogen, often co-infection",
             "isAtypical": true,
             "riskFactors": []
         },
         {
             "id": "00000000-0000-0000-0000-500000000013",
-            "name": "Legionella spp",
+            "name": "Legionella pneumophila",
             "description": "Atypical pathogen, severe CAP",
             "isAtypical": true,
             "riskFactors": []
@@ -2972,15 +2975,15 @@
         },
         {
             "id": "00000000-0000-0000-0000-500000000017",
-            "name": "Enterobacter",
+            "name": "Enterobacter spp",
             "description": "Enteric Gram-negative bacillus",
             "isAtypical": false,
             "riskFactors": []
         },
         {
             "id": "00000000-0000-0000-0000-500000000018",
-            "name": "Influenza virus",
-            "description": "Most important respiratory viral pathogen",
+            "name": "Influenza A virus",
+            "description": "Major respiratory viral pathogen associated with seasonal epidemics and pandemics",
             "isAtypical": false,
             "riskFactors": []
         },
@@ -3028,7 +3031,7 @@
         },
         {
             "id": "00000000-0000-0000-0000-500000000025",
-            "name": "Enterovirus",
+            "name": "Entero virus",
             "description": "Respiratory virus",
             "isAtypical": false,
             "riskFactors": []
@@ -3067,6 +3070,118 @@
             "description": "Respiratory virus",
             "isAtypical": false,
             "riskFactors": []
+        },
+        {
+            "id": "00000000-0000-0000-0000-500000000031",
+            "name": "Streptococcus pneumoniae",
+            "description": "Most common bacterial cause of community-acquired pneumonia",
+            "isAtypical": false,
+            "riskFactors": []
+        },
+        {
+            "id": "00000000-0000-0000-0000-500000000032",
+            "name": "Drug-resistant Streptococcus pneumoniae (DRSP)",
+            "description": "Streptococcus pneumoniae resistant to one or more commonly used antimicrobial classes",
+            "isAtypical": false,
+            "riskFactors": []
+        },
+        {
+            "id": "00000000-0000-0000-0000-500000000033",
+            "name": "Streptococcus pyogenes",
+            "description": "Group A beta-hemolytic streptococcus; rare but potentially severe cause of pneumonia",
+            "isAtypical": false,
+            "riskFactors": []
+        },
+        {
+            "id": "00000000-0000-0000-0000-500000000034",
+            "name": "Neisseria meningitidis",
+            "description": "Gram-negative diplococcus; uncommon cause of community-acquired pneumonia",
+            "isAtypical": false,
+            "riskFactors": []
+        },
+        {
+            "id": "00000000-0000-0000-0000-500000000035",
+            "name": "Proteus spp",
+            "description": "Enteric Gram-negative bacillus",
+            "isAtypical": false,
+            "riskFactors": []
+        },
+        {
+            "id": "00000000-0000-0000-0000-500000000036",
+            "name": "Enterococcus faecium",
+            "description": "Opportunistic Gram-positive bacterium; rare cause of pneumonia, mostly healthcare-associated",
+            "isAtypical": false,
+            "riskFactors": []
+        },
+        {
+            "id": "00000000-0000-0000-0000-500000000037",
+            "name": "Clostridium botulinum",
+            "description": "Anaerobic spore-forming bacterium; primarily causes botulism rather than typical pneumonia",
+            "isAtypical": false,
+            "riskFactors": []
+        },
+        {
+            "id": "00000000-0000-0000-0000-500000000038",
+            "name": "Pneumocystis jirovecii",
+            "description": "Opportunistic fungal pathogen causing pneumonia in immunocompromised patients",
+            "isAtypical": false,
+            "riskFactors": []
+        },
+        {
+            "id": "00000000-0000-0000-0000-500000000039",
+            "name": "Histoplasma capsulatum",
+            "description": "Endemic dimorphic fungus causing pulmonary histoplasmosis",
+            "isAtypical": false,
+            "riskFactors": []
+        },
+        {
+            "id": "00000000-0000-0000-0000-500000000040",
+            "name": "Coccidioides spp",
+            "description": "Endemic dimorphic fungus causing pulmonary coccidioidomycosis",
+            "isAtypical": false,
+            "riskFactors": []
+        },
+        {
+            "id": "00000000-0000-0000-0000-500000000041",
+            "name": "Blastomyces dermatitidis",
+            "description": "Endemic dimorphic fungus causing pulmonary blastomycosis",
+            "isAtypical": false,
+            "riskFactors": []
+        },
+        {
+            "id": "00000000-0000-0000-0000-500000000042",
+            "name": "Varicella-zoster virus",
+            "description": "Herpesvirus that can cause viral pneumonia, particularly in adults and immunocompromised patients",
+            "isAtypical": false,
+            "riskFactors": []
+        },
+        {
+            "id": "00000000-0000-0000-0000-500000000043",
+            "name": "Hantavirus",
+            "description": "Zoonotic virus causing hantavirus pulmonary syndrome",
+            "isAtypical": false,
+            "riskFactors": []
+        },
+        {
+            "id": "00000000-0000-0000-0000-500000000044",
+            "name": "Influenza B virus",
+            "description": "Respiratory viral pathogen causing seasonal influenza epidemics",
+            "isAtypical": false,
+            "riskFactors": []
+        },
+        {
+            "id": "00000000-0000-0000-0000-500000000045",
+            "name": "Bacteroides melaninogenicus",
+            "description": "Anaerobic Gram-negative bacillus associated with aspiration pneumonia (currently classified as Prevotella melaninogenica)",
+            "isAtypical": false,
+            "riskFactors": []
+        },
+        {
+            "id": "00000000-0000-0000-0000-500000000046",
+            "name": "Fusobacterium",
+            "description": "Anaerobic Gram-negative bacillus associated with aspiration pneumonia and necrotizing pulmonary infections",
+            "isAtypical": false,
+            "riskFactors": []
         }
     ],
     "suspectedCauses": [
@@ -3098,6 +3213,11 @@
         },
         {
             "pathogenId": "00000000-0000-0000-0000-500000000018",
+            "severity": "Mild",
+            "treatmentSite": "Outpatient"
+        },
+        {
+            "pathogenId": "00000000-0000-0000-0000-500000000044",
             "severity": "Mild",
             "treatmentSite": "Outpatient"
         },
@@ -3199,6 +3319,11 @@
         },
         {
             "pathogenId": "00000000-0000-0000-0000-500000000018",
+            "severity": "Moderate",
+            "treatmentSite": "Inpatient"
+        },
+        {
+            "pathogenId": "00000000-0000-0000-0000-500000000044",
             "severity": "Moderate",
             "treatmentSite": "Inpatient"
         },
@@ -3324,6 +3449,11 @@
             "treatmentSite": "Inpatient"
         },
         {
+            "pathogenId": "00000000-0000-0000-0000-500000000044",
+            "severity": "Moderate",
+            "treatmentSite": "Inpatient"
+        },
+        {
             "pathogenId": "00000000-0000-0000-0000-500000000019",
             "severity": "Severe",
             "treatmentSite": "Inpatient"
@@ -3431,6 +3561,11 @@
         },
         {
             "pathogenId": "00000000-0000-0000-0000-500000000018",
+            "severity": "Severe",
+            "treatmentSite": "IntensiveCareUnit"
+        },
+        {
+            "pathogenId": "00000000-0000-0000-0000-500000000044",
             "severity": "Severe",
             "treatmentSite": "IntensiveCareUnit"
         },
