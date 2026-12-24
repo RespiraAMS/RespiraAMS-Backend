@@ -192,7 +192,7 @@
             "id": "00000000-0000-0000-0000-100000000062",
             "name": "Bệnh phổi cấu trúc hoặc bệnh phổi tắc nghẽn mạn tính nặng (FEV1 < 30%)",
             "code": "STRUCTURAL-LUNG-DISEASE-OR-SEVERE-COPD",
-            "description": "Bệnh nhân có mắc bệnh phổi cấu trúc hoặc bệnh phổi tắc nghẽn mạn tính nặng không?",
+            "description": "Bệnh nhân có từng nằm viện và dùng kháng sinh tĩnh mạch trong vòng 90 ngày không?",
             "valueType": "Boolean",
             "canonicalUnit": null,
             "isRequired": true,
@@ -383,41 +383,17 @@
             "id": "00000000-0000-0000-0000-100000000020",
             "name": "Thở máy xâm lấn",
             "code": "INVASIVE-MECHANICAL-VENTILATION",
-            "description": "Bệnh nhân có đang thở máy xâm lấn hay không?",
+            "description": "Bệnh nhân có thở máy xâm lấn hay không?",
             "valueType": "Boolean",
             "canonicalUnit": null,
             "isRequired": true,
-            "category": "Clinical",
-            "prerequisite": {
-                "resultType": "Boolean",
-                "left": {
-                    "resultType": "Boolean",
-                    "left": {
-                        "resultType": "Boolean",
-                        "variable": {
-                            "id": "00000000-0000-0000-0000-100000000020"
-                        }
-                    },
-                    "right": {
-                        "resultType": "Boolean",
-                        "variable": {
-                            "id": "00000000-0000-0000-0000-100000000023"
-                        }
-                    },
-                    "operator": "AND"
-                },
-                "right": {
-                    "resultType": "Boolean",
-                    "constant": false
-                },
-                "operator": "EQ"
-            }
+            "category": "Clinical"
         },
         {
             "id": "00000000-0000-0000-0000-100000000021",
             "name": "Đặt nội khí quản",
             "code": "INTUBATION",
-            "description": "Bệnh nhân có đang đặt nội khí quản không?",
+            "description": "Bệnh nhân có từng đặt nội khí quản gần đây không?",
             "valueType": "Boolean",
             "canonicalUnit": null,
             "isRequired": true,
@@ -427,7 +403,7 @@
             "id": "00000000-0000-0000-0000-100000000022",
             "name": "Mở khí quản",
             "code": "TRACHEOSTOMY",
-            "description": "Bệnh nhân có đang mở khí quản không?",
+            "description": "Bệnh nhân có từng mở khí quản gần đây không?",
             "valueType": "Boolean",
             "canonicalUnit": null,
             "isRequired": true,
@@ -437,41 +413,17 @@
             "id": "00000000-0000-0000-0000-100000000023",
             "name": "Thở máy không xâm lấn",
             "code": "NON-INVASIVE-MECHANICAL-VENTILATION",
-            "description": "Bệnh nhân có đang thở máy không xâm lấn không?",
+            "description": "Bệnh nhân có từng thở máy không xâm lấn không?",
             "valueType": "Boolean",
             "canonicalUnit": null,
             "isRequired": true,
-            "category": "Clinical",
-            "prerequisite": {
-                "resultType": "Boolean",
-                "left": {
-                    "resultType": "Boolean",
-                    "left": {
-                        "resultType": "Boolean",
-                        "variable": {
-                            "id": "00000000-0000-0000-0000-100000000020"
-                        }
-                    },
-                    "right": {
-                        "resultType": "Boolean",
-                        "variable": {
-                            "id": "00000000-0000-0000-0000-100000000023"
-                        }
-                    },
-                    "operator": "AND"
-                },
-                "right": {
-                    "resultType": "Boolean",
-                    "constant": false
-                },
-                "operator": "EQ"
-            }
+            "category": "Clinical"
         },
         {
             "id": "00000000-0000-0000-0000-100000000024",
             "name": "Sốc nhiễm khuẩn cần phải dùng thuốc vận mạch",
             "code": "SEPTIC-SHOCK-REQUIRE-VASOPRESSOR",
-            "description": "Bệnh nhân có đang bị sốc nhiễm khuẩn cần phải dùng thuốc vận mạch không?",
+            "description": "Bệnh nhân có bị sốc nhiễm khuẩn cần phải dùng thuốc vận mạch không?",
             "valueType": "Boolean",
             "canonicalUnit": null,
             "isRequired": true,
@@ -481,7 +433,7 @@
             "id": "00000000-0000-0000-0000-100000000025",
             "name": "Hạ huyết áp cần phải bù dịch tích cực",
             "code": "HYPOTENSION",
-            "description": "Bệnh nhân có đang bị hạ huyết áp cần phải bù dịch tích cực không?",
+            "description": "Bệnh nhân có bị hạ huyết áp cần phải bù dịch tích cực không?",
             "valueType": "Boolean",
             "canonicalUnit": null,
             "isRequired": true,
@@ -510,9 +462,9 @@
         // Tương đương với bệnh ung thư (PSI), bệnh ác tính (yếu tố nguy cơ của H. influenzae)
         {
             "id": "00000000-0000-0000-0000-100000000028",
-            "name": "Bệnh ung thư hoặc bệnh ác tính",
+            "name": "Bệnh ung thư (bệnh ác tính)",
             "code": "NEOPLASTIC",
-            "description": "Bệnh nhân có bị bệnh ung thư hoặc bệnh ác tính không?",
+            "description": "Bệnh nhân có bị ung thư ác tính không?",
             "valueType": "Boolean",
             "canonicalUnit": null,
             "isRequired": true,
@@ -551,9 +503,9 @@
         },
         {
             "id": "00000000-0000-0000-0000-100000000032",
-            "name": "Bệnh thận mạn hoặc suy thận cấp",
+            "name": "Bệnh thận mạn (suy thận cấp)",
             "code": "CHRONIC-RENAL",
-            "description": "Bệnh nhân có bị bệnh thận mạn hoặc suy thận cấp không?",
+            "description": "Bệnh nhân có bị bệnh thận mạn (suy thận cấp) không?",
             "valueType": "Boolean",
             "canonicalUnit": null,
             "isRequired": true,
@@ -583,7 +535,7 @@
             "id": "00000000-0000-0000-0000-100000000035",
             "name": "Tràn dịch màng phổi",
             "code": "PLEURAL-EFFUSION",
-            "description": "Bệnh nhân có bị tràn dịch màng phổi (dịch tiết tăng neutro hoặc mủ màng phổi) không?",
+            "description": "Bệnh nhân có bị tràn dịch màng phổi không?",
             "valueType": "Boolean",
             "canonicalUnit": null,
             "isRequired": false,
@@ -603,7 +555,7 @@
             "id": "00000000-0000-0000-0000-100000000037",
             "name": "Điều trị thuốc ức chế miễn dịch",
             "code": "IMMUNOSUPPRESSIVE-DRUG-THERAPY",
-            "description": "Bệnh nhân có đang điều trị với thuốc ức chế miễn dịch không?",
+            "description": "Bệnh nhân có điều trị thuốc ức chế miễn dịch không?",
             "valueType": "Boolean",
             "canonicalUnit": null,
             "isRequired": true,
@@ -623,7 +575,7 @@
             "id": "00000000-0000-0000-0000-100000000039",
             "name": "Mắc bệnh tâm thần",
             "code": "MENTAL-ILLNESS",
-            "description": "Bệnh nhân có đang bị mắc bệnh tâm thần không?",
+            "description": "Bệnh nhân có bị mắc bệnh tâm thần không?",
             "valueType": "Boolean",
             "canonicalUnit": null,
             "isRequired": true,
@@ -731,9 +683,9 @@
         },
         {
             "id": "00000000-0000-0000-0000-100000000050",
-            "name": "Nguy cơ hít sặc dịch từ đường tiêu hóa hoặc viêm phổi hít",
+            "name": "Nguy cơ hít sặc dịch từ đường tiêu hóa / viêm phổi hít",
             "code": "ASPIRATION-RISKS",
-            "description": "Bệnh nhân có nguy cơ hít sặc dịch từ đường tiêu hóa hoặc viêm phổi hít không?",
+            "description": "Bệnh nhân có nguy cơ hít sặc dịch từ đường tiêu hóa không?",
             "valueType": "Boolean",
             "canonicalUnit": null,
             "isRequired": true,
@@ -760,7 +712,7 @@
             "id": "00000000-0000-0000-0000-100000000053",
             "name": "Creatine",
             "code": "CREATINE",
-            "description": "Creatine máu của bệnh nhân",
+            "description": "Critine máu của bệnh nhân",
             "valueType": "Numeric",
             "canonicalUnit": "umol/L",
             "isRequired": false,
@@ -832,7 +784,7 @@
             "id": "00000000-0000-0000-0000-100000000056",
             "name": "pH",
             "code": "PH",
-            "description": "pH máu bệnh nhân",
+            "description": "pH bệnh nhân",
             "valueType": "Numeric",
             "canonicalUnit": null,
             "isRequired": false,
@@ -2739,7 +2691,7 @@
     "pathogens": [
         {
             "id": "00000000-0000-0000-0000-500000000001",
-            "name": "Streptococcus pneumoniae",
+            "name": "Penicillin-nonsusceptible Streptococcus pneumoniae",
             "description": "Most common bacterial cause of community-acquired pneumonia",
             "isAtypical": false,
             "riskFactors": [
@@ -2822,6 +2774,13 @@
                     "criterionId": "00000000-0000-0000-0000-400000000039"
                 }
             ]
+        },
+        {
+            "id": "00000000-0000-0000-0000-500000000003",
+            "name": "Staphylococcus aureus",
+            "description": "Common in structural lung disease or post-viral infection",
+            "isAtypical": false,
+            "riskFactors": []
         },
         {
             "id": "00000000-0000-0000-0000-500000000004",
@@ -2952,22 +2911,18 @@
             ]
         },
         {
-            "id": "00000000-0000-0000-0000-500000000003",
-            "name": "Staphylococcus aureus",
-            "description": "Common in structural lung disease or post-viral infection",
-            "isAtypical": false
-        },
-        {
             "id": "00000000-0000-0000-0000-500000000008",
             "name": "Vi khuẩn kỵ khí",
             "description": "Associated with aspiration pneumonia",
-            "isAtypical": false
+            "isAtypical": false,
+            "riskFactors": []
         },
         {
             "id": "00000000-0000-0000-0000-500000000009",
             "name": "Burkholderia pseudomallei",
             "description": "Burkholderia pseudomallei là một loại trực khuẩn Gram âm sống trong bùn đất và nước ô nhiễm, là tác nhân gây ra bệnh Whitmore (Melioidosis) nguy hiểm",
-            "isAtypical": false
+            "isAtypical": false,
+            "riskFactors": []
         },
         {
             "id": "00000000-0000-0000-0000-500000000010",
@@ -2985,14 +2940,14 @@
         },
         {
             "id": "00000000-0000-0000-0000-500000000012",
-            "name": "Chlamydia pneumoniae",
+            "name": "Chlamydophila pneumoniae",
             "description": "Atypical pathogen, often co-infection",
             "isAtypical": true,
             "riskFactors": []
         },
         {
             "id": "00000000-0000-0000-0000-500000000013",
-            "name": "Legionella spp",
+            "name": "Legionella pneumophila",
             "description": "Atypical pathogen, severe CAP",
             "isAtypical": true,
             "riskFactors": []
@@ -3020,15 +2975,15 @@
         },
         {
             "id": "00000000-0000-0000-0000-500000000017",
-            "name": "Enterobacter",
+            "name": "Enterobacter spp",
             "description": "Enteric Gram-negative bacillus",
             "isAtypical": false,
             "riskFactors": []
         },
         {
             "id": "00000000-0000-0000-0000-500000000018",
-            "name": "Influenza virus",
-            "description": "Most important respiratory viral pathogen",
+            "name": "Influenza A virus",
+            "description": "Major respiratory viral pathogen associated with seasonal epidemics and pandemics",
             "isAtypical": false,
             "riskFactors": []
         },
@@ -3076,7 +3031,7 @@
         },
         {
             "id": "00000000-0000-0000-0000-500000000025",
-            "name": "Enterovirus",
+            "name": "Entero virus",
             "description": "Respiratory virus",
             "isAtypical": false,
             "riskFactors": []
@@ -3115,6 +3070,118 @@
             "description": "Respiratory virus",
             "isAtypical": false,
             "riskFactors": []
+        },
+        {
+            "id": "00000000-0000-0000-0000-500000000031",
+            "name": "Streptococcus pneumoniae",
+            "description": "Most common bacterial cause of community-acquired pneumonia",
+            "isAtypical": false,
+            "riskFactors": []
+        },
+        {
+            "id": "00000000-0000-0000-0000-500000000032",
+            "name": "Drug-resistant Streptococcus pneumoniae (DRSP)",
+            "description": "Streptococcus pneumoniae resistant to one or more commonly used antimicrobial classes",
+            "isAtypical": false,
+            "riskFactors": []
+        },
+        {
+            "id": "00000000-0000-0000-0000-500000000033",
+            "name": "Streptococcus pyogenes",
+            "description": "Group A beta-hemolytic streptococcus; rare but potentially severe cause of pneumonia",
+            "isAtypical": false,
+            "riskFactors": []
+        },
+        {
+            "id": "00000000-0000-0000-0000-500000000034",
+            "name": "Neisseria meningitidis",
+            "description": "Gram-negative diplococcus; uncommon cause of community-acquired pneumonia",
+            "isAtypical": false,
+            "riskFactors": []
+        },
+        {
+            "id": "00000000-0000-0000-0000-500000000035",
+            "name": "Proteus spp",
+            "description": "Enteric Gram-negative bacillus",
+            "isAtypical": false,
+            "riskFactors": []
+        },
+        {
+            "id": "00000000-0000-0000-0000-500000000036",
+            "name": "Enterococcus faecium",
+            "description": "Opportunistic Gram-positive bacterium; rare cause of pneumonia, mostly healthcare-associated",
+            "isAtypical": false,
+            "riskFactors": []
+        },
+        {
+            "id": "00000000-0000-0000-0000-500000000037",
+            "name": "Clostridium botulinum",
+            "description": "Anaerobic spore-forming bacterium; primarily causes botulism rather than typical pneumonia",
+            "isAtypical": false,
+            "riskFactors": []
+        },
+        {
+            "id": "00000000-0000-0000-0000-500000000038",
+            "name": "Pneumocystis jirovecii",
+            "description": "Opportunistic fungal pathogen causing pneumonia in immunocompromised patients",
+            "isAtypical": false,
+            "riskFactors": []
+        },
+        {
+            "id": "00000000-0000-0000-0000-500000000039",
+            "name": "Histoplasma capsulatum",
+            "description": "Endemic dimorphic fungus causing pulmonary histoplasmosis",
+            "isAtypical": false,
+            "riskFactors": []
+        },
+        {
+            "id": "00000000-0000-0000-0000-500000000040",
+            "name": "Coccidioides spp",
+            "description": "Endemic dimorphic fungus causing pulmonary coccidioidomycosis",
+            "isAtypical": false,
+            "riskFactors": []
+        },
+        {
+            "id": "00000000-0000-0000-0000-500000000041",
+            "name": "Blastomyces dermatitidis",
+            "description": "Endemic dimorphic fungus causing pulmonary blastomycosis",
+            "isAtypical": false,
+            "riskFactors": []
+        },
+        {
+            "id": "00000000-0000-0000-0000-500000000042",
+            "name": "Varicella-zoster virus",
+            "description": "Herpesvirus that can cause viral pneumonia, particularly in adults and immunocompromised patients",
+            "isAtypical": false,
+            "riskFactors": []
+        },
+        {
+            "id": "00000000-0000-0000-0000-500000000043",
+            "name": "Hantavirus",
+            "description": "Zoonotic virus causing hantavirus pulmonary syndrome",
+            "isAtypical": false,
+            "riskFactors": []
+        },
+        {
+            "id": "00000000-0000-0000-0000-500000000044",
+            "name": "Influenza B virus",
+            "description": "Respiratory viral pathogen causing seasonal influenza epidemics",
+            "isAtypical": false,
+            "riskFactors": []
+        },
+        {
+            "id": "00000000-0000-0000-0000-500000000045",
+            "name": "Bacteroides melaninogenicus",
+            "description": "Anaerobic Gram-negative bacillus associated with aspiration pneumonia (currently classified as Prevotella melaninogenica)",
+            "isAtypical": false,
+            "riskFactors": []
+        },
+        {
+            "id": "00000000-0000-0000-0000-500000000046",
+            "name": "Fusobacterium",
+            "description": "Anaerobic Gram-negative bacillus associated with aspiration pneumonia and necrotizing pulmonary infections",
+            "isAtypical": false,
+            "riskFactors": []
         }
     ],
     "suspectedCauses": [
@@ -3146,6 +3213,11 @@
         },
         {
             "pathogenId": "00000000-0000-0000-0000-500000000018",
+            "severity": "Mild",
+            "treatmentSite": "Outpatient"
+        },
+        {
+            "pathogenId": "00000000-0000-0000-0000-500000000044",
             "severity": "Mild",
             "treatmentSite": "Outpatient"
         },
@@ -3247,6 +3319,11 @@
         },
         {
             "pathogenId": "00000000-0000-0000-0000-500000000018",
+            "severity": "Moderate",
+            "treatmentSite": "Inpatient"
+        },
+        {
+            "pathogenId": "00000000-0000-0000-0000-500000000044",
             "severity": "Moderate",
             "treatmentSite": "Inpatient"
         },
@@ -3372,6 +3449,11 @@
             "treatmentSite": "Inpatient"
         },
         {
+            "pathogenId": "00000000-0000-0000-0000-500000000044",
+            "severity": "Moderate",
+            "treatmentSite": "Inpatient"
+        },
+        {
             "pathogenId": "00000000-0000-0000-0000-500000000019",
             "severity": "Severe",
             "treatmentSite": "Inpatient"
@@ -3479,6 +3561,11 @@
         },
         {
             "pathogenId": "00000000-0000-0000-0000-500000000018",
+            "severity": "Severe",
+            "treatmentSite": "IntensiveCareUnit"
+        },
+        {
+            "pathogenId": "00000000-0000-0000-0000-500000000044",
             "severity": "Severe",
             "treatmentSite": "IntensiveCareUnit"
         },
